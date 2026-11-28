@@ -13,7 +13,8 @@ the unit's page (never touching the practice page, the teacher copy or their out
               require, in the same relative layout (<unit>/…, kit/…), with kit/judge.js, kit/pack.js, kit/exam/server.js (and the
               kit files it requires: core.js, nline.js, cgraph.js, lgraph.js);
               index.js → {course, unit, cv, kit, U, server}; sample.json, one drawn test's priv (with its keys as answers) for
-              the site to judge once at start-up.
+              the site to judge once at start-up. Refused when, in a fresh Node, loading it and judging that sample take more
+              than 60 ms of CPU (check/exam_startup.js; 28 Nov 2026, ruling 53).
 Then runs kit/check/exam_page.js on the unit (--no-check skips it, for a look only). The page itself is made by kit/build.py
 (--body-to), so the test page and the practice page are one page: the same markup, the same kit, in the same order."""
 import json, os, re, shutil, subprocess, sys, hashlib
@@ -173,6 +174,12 @@ process.stdout.write(JSON.stringify({ seed, scope, priv: out.map(it => P.pack(it
     print(r.stdout.strip() or r.stderr.strip()[-400:])
     if r.returncode: sys.exit("REFUSED: the bundle does not judge its lesson sample right")
 elif bank: os.remove(fn)
+# the bundle's start-up (28 Nov 2026, ruling 53: A7 Unit 10's took 461 ms of the 600 the site allows every published unit's together):
+# its load and the judging of its own sample, in a fresh Node, in CPU time, under 60 ms — check/exam_startup.js, which says what each
+# file's load costs when it is not
+r = subprocess.run(["node", os.path.join(KIT, "check", "exam_startup.js"), B], capture_output=True, text=True)
+print((r.stdout.strip() or r.stderr.strip())[-900:])
+if r.returncode: sys.exit("REFUSED: the bundle's start-up is past its share of the site's (check/exam_startup.js, above)")
 print("test_bundle/:", len(seen) + (1 if LESSONS else 0), "files,", sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(B) for f in fs), "bytes")
 
 # 5. the checks

@@ -806,7 +806,8 @@ teacher's view and print reserving nothing.
 | `exam_lesson.js` | a test on one lesson: the 8 items of a lesson's practice set as a pure function of the scope and a seed, drawn and proved by the pool for the cockpit (`lessonDraw`), `Kit.ExamLesson` (16 Nov 2026, below); teacher builds only, hashed for a teacher copy only; under Node for `build_exam.py` |
 | `check/exam_show_page.js` | the test as drawn, checked: run by `run.py` for a teacher copy | and a lesson test's |
 | `exam_link.js` | a student page on the site: Test on its start screen while the unit's test is open (15 Nov 2026, below) |
-| `exam/build_exam.py` | `python3 kit/exam/build_exam.py <unit>`: the test page and the site's bundle, gated on `check/pack.js`, checked by `check/exam_page.js` (15 Nov 2026, below) |
+| `exam/build_exam.py` | `python3 kit/exam/build_exam.py <unit>`: the test page and the site's bundle, gated on `check/pack.js`, checked by `check/exam_page.js` (15 Nov 2026, below); the bundle's start-up held to 60 ms of CPU by `check/exam_startup.js` (28 Nov 2026) |
+| `check/exam_startup.js` | a test bundle's start-up in a fresh Node — its load and the judging of its sample, in CPU time — refused past 60 ms, each file's own load named (28 Nov 2026, ruling 53) |
 | `kit.css` | the sheet: light and dark mode (the site's palette), 44px tap targets, print |
 | `vendor/fonts/` | Lexend, DM Sans, DM Serif Display as small woff2 (SIL OFL), inlined by `build.py`; `make_fonts.py` cuts them |
 | `build.py` | `python3 kit/build.py <unit>` writes `<file>` (the claude.ai artifact body) and `preview.html` plus `<download>` (a complete page for Google Sites or Netlify Drop). It refuses to build unless the checks passed on these exact sources. |
@@ -1317,6 +1318,17 @@ The second stage of the test the site grades (`practice/exam/DESIGN.md`). The fu
 - **The site's bundle** (`test_bundle/` beside the page): the unit's scripts and the kit files they `require`, in the same
   layout; `judge.js`, `pack.js`, `exam/server.js`; `index.js` → `{course, unit, cv, kit, U, server, pack}`; `sample.json`, a
   test drawn under Node with its keys as answers, judged every point before the build ends.
+- **Its start-up, held to 60 ms** (28 Nov 2026, ruling 53): the site's Worker loads every published unit's bundle and judges each
+  one's sample when it starts, its build stops past 600 ms of CPU for all of them together, and Cloudflare allows 1 s; A7 Unit 10's
+  bundle alone took 461 ms (its `engine.js` built big tables as it loaded) where the others took 19–41, and nothing here caught it.
+  Now `build_exam.py` runs `check/exam_startup.js` on the bundle: in a fresh Node, its load (`index.js` and every file it requires)
+  plus the judging of its own sample as the site judges it (each part unpacked, graded two at a time, every typed part read, one
+  unreadable answer read, the summary; the lesson sample too), in CPU time (`process.cpuUsage`: a busy machine stretches the clock,
+  not the work). Past 60 ms it measures twice more and the least of the three counts; then the build is refused, with each file's
+  own load (its code, less the files it requires) and the judging, largest first: "a7-unit-10/bundle takes 450 ms of CPU in a fresh
+  Node … loading 435 ms (u10/engine.js 417 ms, u10/help.js 5.3 ms, …), judging its sample 14 ms; the limit is 60 ms". Measured on
+  every published bundle: A7 Units 3, 4, 5, 6 and 11 take 41, 24, 23, 30 and 37 ms; M7 Units 4, 5, 7, 9, 10 and 13 take 30, 21, 24,
+  28, 37 and 19 ms; A7 Unit 10, 433–474 ms. `node check/exam_startup.js <test_bundle> [--limit MS]` runs it on its own.
 - **The practice page** gets `exam_link.js`: on the site, Test beside Start while `GET /api/test/status` says `{open: true}`.
 - **`check/exam_site.js`**, a stand-in for the site's routes, in memory, on `exam/server.js` — the reference for the site;
   `exam/server.js`'s `grade` now marks an "Almost" (`{v: 'wrong', almost: true}`).
