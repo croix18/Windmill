@@ -13,7 +13,10 @@
    - print: the worksheet's blank circle (about 60 mm across, no lines but the 0° one, no names, no controls) under "Draw and label
      the circle graph."; the key draws the graph in ink with its words; the teacher copy shows the key's graph under the item, its
      test forms print the blank circle and their keys the graph; the all-multiple-choice paper prints four different graphs;
-   - a touch screen: a tap draws, a tap names, no keypad, nothing past the edge; the dark theme: every stroke and word ≥ 3:1.
+   - a touch screen: a tap draws, a tap names, no keypad, nothing past the edge; a finger drags a line, the page still, and a finger
+     swiping on a number, a name or inside the circle scrolls and changes nothing — real touch events (CDP), so touch-action decides;
+     a touch on the ring by the lines hits the HTML touch zone (.cgtz), one on a number or a name does not (28 Nov 2026, the lead's
+     ruling after M7 Unit 7); the dark theme: every stroke and word ≥ 3:1.
    KIT_CG_SHOTS=<folder> saves screenshots of each state (390 and 1280, light and dark) for a person to look at. */
 'use strict';
 const path = require('path'), fs = require('fs');
@@ -219,6 +222,39 @@ module.exports = async function partV(b, rawContext, url, U, dir, fail) {
     await t.tap('[data-cg="' + id + '"][data-cgn="' + cats[0] + '"]'); const a2 = await ans(t); if (a2[0].name !== cats[0]) F(w + ' px touch: a tap on ' + cats[0] + ' named ' + JSON.stringify(a2));
     if (await t.evaluate(() => { const k = document.querySelector('.keys'); return !!(k && !k.hidden && k.offsetParent); })) F(w + ' px touch: a keypad shows for a circle graph');
     const sx = await t.evaluate(() => document.documentElement.scrollWidth); if (sx > w + 1) F(w + ' px touch: the page scrolls sideways (' + sx + ')');
+    /* a finger dragging a line, as a phone sends it (CDP touch events, so touch-action decides; 28 Nov 2026, the lead's ruling after
+       M7 Unit 7: the drag scrolled the page 179 px and the line stayed): the line moves, the ghost and the readout follow, the page
+       holds still. Then what a touch hits: the ring by the lines is the zone (.cgtz), no number or name is; and a finger swiping on
+       a number, on a name or inside the circle scrolls the page and changes nothing */
+    { const cdp = await tc.newCDPSession(t), fin = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q.x, y: q.y, id: 1, radiusX: 1, radiusY: 1, force: 1 }] : [] });
+      /* three marks along the ring (a short move stays under the touch slop, where no browser scrolls) */
+      const step = CG.spec(T.x).step, from = cum[0], to = [from + 3 * step, from - 3 * step].find(d => d > 0 && d < 360);
+      await mark(t, from); const y0 = await t.evaluate(() => window.scrollY);
+      await fin('touchStart', await inside(t, from, 0.9)); for (let k = 1; k <= 9; k++) { await fin('touchMove', await inside(t, from + (to - from) * k / 9, 0.9)); await t.waitForTimeout(16); }
+      const mid = await look(t); await fin('touchEnd', null); await t.waitForTimeout(120);
+      const a3 = await ans(t), y1 = await t.evaluate(() => window.scrollY);
+      if (a3.length !== 2 || a3[0].deg !== to || mid.ghost !== 1 || mid.rd !== to + '°' || Math.abs(y1 - y0) > 1) F(w + ' px: a finger dragging the line at ' + from + '° to ' + to + '° left ' + JSON.stringify(a3) + ' (the ghost ' + mid.ghost + ', "' + mid.rd + '"), the page moved ' + (y1 - y0) + ' px');
+      /* what a touch hits: each number's and name's box (its middle and corners) not the zone; the ring at 0.9 of the radius, at
+         every mark clear of a label, the zone */
+      const hits = await t.evaluate(([id, W, CX, CY, R, step]) => { const c = document.getElementById('cgc' + id), s = c.querySelector('svg'), r = s.getBoundingClientRect(), k = r.width / W, out = { labels: [], ring: 0, of: 0, miss: [] };
+        const zone = (x, y) => { const e = document.elementFromPoint(x, y); return !!(e && e.classList && e.classList.contains('cgtz')); };
+        const boxes = Array.from(c.querySelectorAll('.cgb, .cgn, .cgd')).map(e => ({ t: e.textContent, b: e.getBoundingClientRect() }));
+        boxes.forEach(({ t, b }) => { const pts = [[(b.left + b.right) / 2, (b.top + b.bottom) / 2], [b.left + 1, b.top + 1], [b.right - 1, b.top + 1], [b.left + 1, b.bottom - 1], [b.right - 1, b.bottom - 1]];
+          if (pts.some(([x, y]) => zone(x, y))) out.labels.push(t); });
+        for (let d = 0; d < 360; d += step) { const a = d * Math.PI / 180, x = r.left + (CX + 0.9 * R * Math.sin(a)) * k, y = r.top + (CY - 0.9 * R * Math.cos(a)) * k;
+          if (boxes.some(({ b }) => x > b.left - 6 && x < b.right + 6 && y > b.top - 6 && y < b.bottom + 6)) continue; out.of++; if (zone(x, y)) out.ring++; else out.miss.push(d); }
+        return out; }, [id, CG.W, CG.CX, CG.CY, CG.R, step]);
+      if (hits.labels.length) F(w + ' px: a touch on ' + hits.labels.join(', ') + ' is in the circle\'s touch zone (it should scroll)');
+      if (!hits.of || hits.ring !== hits.of) F(w + ' px: the ring by the lines is not the touch zone at ' + (hits.of - hits.ring) + ' of ' + hits.of + ' marks (' + hits.miss.slice(0, 6).map(d => d + '°').join(', ') + ')');
+      /* a finger swiping where the page should scroll: a number, a name, inside the circle */
+      for (const [what, rel] of [['the number 90°', 'num'], ['the name ' + cats[0], 'name'], ['the middle of the circle', 'in']]) {
+        await mark(t, from); const q0 = rel === 'in' ? await inside(t, 180 + to / 2, 0.3) : await t.evaluate(([id, rel, name]) => { const c = document.getElementById('cgc' + id), e = rel === 'num' ? Array.from(c.querySelectorAll('.cgb')).find(e => e.textContent === '90°') : Array.from(c.querySelectorAll('.cgn')).find(e => e.textContent === name);
+          if (!e) return null; const b = e.getBoundingClientRect(); return { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 }; }, [id, rel, cats[0]]);
+        if (!q0) { F(w + ' px: no ' + what + ' to swipe on'); continue; }
+        const room = await t.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY), dir = room > 150 ? -1 : 1, s0 = await t.evaluate(() => window.scrollY), b0 = await ans(t);
+        await fin('touchStart', q0); for (let k = 1; k <= 10; k++) { await fin('touchMove', { x: q0.x, y: q0.y + dir * k * 12 }); await t.waitForTimeout(16); } await fin('touchEnd', null); await t.waitForTimeout(300);
+        const s1 = await t.evaluate(() => window.scrollY), b1 = await ans(t);
+        if (Math.abs(s1 - s0) < 20 || JSON.stringify(b1) !== JSON.stringify(b0)) F(w + ' px: a finger swiping on ' + what + ' moved the page ' + (s1 - s0) + ' px and left ' + JSON.stringify(b1) + ' (it had ' + JSON.stringify(b0) + ')'); } }
     await tc.close(); }
   /* the pager (one question at a time, as students have it): answered only when every sector is named */
   { const pc = await rawContext({ viewport: { width: 1280, height: 800 } }), q = await pc.newPage(); q.on('pageerror', e => errs.push(e.message));
@@ -249,5 +285,5 @@ module.exports = async function partV(b, rawContext, url, U, dir, fail) {
     await dc.close(); }
   if (errs.length) F('page errors: ' + errs.slice(0, 3).join(' | '));
   console.log('V. circle graph: ' + (teacher ? 'teacher copy, ' : '') + id + ' on set ' + T.seed + ' (' + CG.keyText(key) + ') — marks, numbers, tap, ghost and readout, drag, keys, sectors, names, the live line, not finished, size then names, ✓ first try, the ladder, a similar one, reload, print, ' +
-    (teacher ? 'teacher key and forms, the four graphs, ' : '') + 'touch at 390 and 360, the pager\'s map, dark ≥ 3:1');
+    (teacher ? 'teacher key and forms, the four graphs, ' : '') + 'touch at 390 and 360 (a tap, a finger dragging a line, the zone on the ring and off the labels, swipes on a number, a name and inside the circle scrolling), the pager\'s map, dark ≥ 3:1');
 };

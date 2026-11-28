@@ -1174,7 +1174,8 @@ for that graph, built, not chosen.
   **Lines:** a tap or a click on a mark draws a line from the center to it, the same again erases it (never the 0° line); while the
   pointer is down a ghost line (turquoise with the ink's edge, the one live thing) follows to the nearest mark and a readout pill says
   it ("160°"); releasing commits; a line can be dragged to another mark (its sector's name goes with it). A touch on the ring of
-  marks draws and does not scroll the page; a touch anywhere else scrolls as usual. **Keyboard:** the circle is one Tab stop (a
+  marks draws and does not scroll the page; a touch anywhere else scrolls as usual (the ring an HTML touch zone since 28 Nov 2026,
+  below: as SVG shapes it let a finger's drag scroll the page). **Keyboard:** the circle is one Tab stop (a
   `role=slider` over the marks): ← → ↑ ↓ move a cursor 10° at a time, Home to 0°, End to 350°, Space or Enter draws or erases a line
   at the cursor. **Names:** the sectors are the regions between neighboring lines. A tap inside one, or the second Tab stop (a slider
   "Sector 2 of 4: 160° to 250°, Chips"; ← → Home End; ‹ › beside it for a touch screen, where a thin sector is hard to hit) selects it,
@@ -1219,7 +1220,8 @@ for that graph, built, not chosen.
   tries; Hint 3 ends on the graph drawn with its words; Try a similar one; the worksheet's blank circle (60 mm ± 6, black ink, no
   controls, the line) and the key's graph; on a teacher copy the key's graph under the item, Tests' blank circles and their keys'
   graphs, the all-multiple-choice paper's four different graphs and its line; a touch screen at 390 and 360 (a tap draws, a tap
-  names, no keypad, nothing past the edge); the pager's map; every stroke and word ≥ 3:1 in the dark. `KIT_CG_SHOTS=<folder>` saves
+  names, no keypad, nothing past the edge; and since 28 Nov 2026 a finger dragging a line, the touch zone, and swipes that
+  scroll — below); the pager's map; every stroke and word ≥ 3:1 in the dark. `KIT_CG_SHOTS=<folder>` saves
   screenshots of each state at 390 and 1280, light and dark, and of the paper. Every other page check that answers questions with
   their keys answers a `cgraph` part through `check/cgraph.js` (the keyboard: Home, → and Space for each line; the sectors' stop and
   the names' buttons); `check/mc_page.js` reads the four graphs; `check/set_page.js` the check code; `check/variety.js` counts a
@@ -1757,3 +1759,29 @@ The review of A7 Unit 10's practice page found five things in the kit; the lead 
   the worked solution after a right answer counting on (a); a part right before keeping its point; Hint 1 on a fresh one counting
   on nothing else. Part B's five typed parts (9b) are now five questions', and its effort line counts their questions' other parts.
   Each of these fails on the kit before (`163d58a`) and passes on this one ("Proved", above).
+
+## 28 Nov 2026 — the circle graph's touch zone (`cgraph.js`, `kit.css`, `exam_show.css`)
+The lead, after M7 Unit 7 on a phone: a finger dragging a circle graph's line scrolled the page 179 px and the line stayed (taps
+worked). The ring of marks and the handles were SVG shapes with `touch-action: none`, which Chrome ignores on an SVG shape — the
+grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid's, ending before any label a swipe should scroll.
+- **The zone** (`cgraph.js` `zoneHtml`, live drawing only): `.cgtz`, a box over the whole drawing (`.cgc` is `position: relative`
+  now), `touch-action: none`, its shape a `clip-path` polygon — Chrome's touch-action honors the clip, so a touch outside the
+  shape scrolls. The shape is the ring from `RING0` (0.7 of the radius) out to `ZOUT` (14 units past the circle), every 3°, each
+  corner the tightest of the degrees its edges span, ending 2 units (`ZGAP`) short of every label: the numbers round the circle
+  (near a number's corner, at 60° for one, the zone ends at the rim, so a line is dragged by its outer part) and the names, inside
+  the circle (the ring's inner edge moves out past them) or beside it. A name moved by naming moves the shape with it: the zone is
+  drawn with the picture. A finger inside the circle, on a number or on a name scrolls; a tap works anywhere, as before. The ring's
+  SVG path and the handles stay, for the pointer and the checks.
+- **Only where a finger may touch:** `@media (any-pointer: coarse)` shows the zone; with a mouse only it is `display: none`, so
+  under a mouse the marks keep their hover and nothing is different. A locked graph and the test as drawn hide it.
+- **What changes:** only a unit with a circle graph (M7 Unit 7), and there only on a touch screen.
+- **Checked:** part V (`check/cgraph_page.js`) at 390 and 360 px with real touch events (CDP): a finger drags a drawn line one mark
+  along the ring — the line moves, the ghost and the readout follow, the page holds still; `elementFromPoint` (which honors the
+  clip) finds the zone on the ring at 0.9 of the radius at every mark clear of a label, and on no number's or name's box (its middle
+  and corners); a finger swiping on the number 90°, on a name and inside the circle scrolls the page and changes nothing.
+- **Proved** on a scratch copy of M7 Unit 7 (`827a71d`; its full `check/run.py` not run): part V passes on its student page and
+  teacher copy with this kit; with `929fcf7`'s code it fails — "a finger dragging the line at 120° to 150° left
+  [Smoothie 120°, …] (the ghost 0, ""), the page moved −87 px" at 390 (−75 at 360), and the ring is the zone at none of its
+  marks.
+  Built on `929fcf7` and on this kit and answered side by side with their keys, 20 sets at 1280 px, no drag: the sheet, the end
+  panel, the score and the saved record identical once the new `.cgtz` is set aside (520 snapshots, one circle each).

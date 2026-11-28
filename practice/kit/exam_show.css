@@ -31,7 +31,7 @@ body.xshow > *:not(#xShow){display:none !important}
 .xscards .q[data-q] input,.xscards .q[data-q] button,.xscards .q[data-q] [role=slider],.xscards .q[data-q] [role=radio]{pointer-events:none}
 /* what the student would have used to answer — the box, a graph's controls, Check — is not here: the answer row says it */
 .xscards .q[data-q] .ans,.xscards .q[data-q] .acts,.xscards .q[data-q] .pv,.xscards .q[data-q] .rd,.xscards .q[data-q] .fb,.xscards .q[data-q] .more,.xscards .q[data-q] .walk,.xscards .q[data-q] .steps,.xscards .q[data-q] .again,
-.xscards .q[data-q] .hslot,.xscards .q[data-q] .nseg,.xscards .q[data-q] .cghow,.xscards .q[data-q] .cgctl,.xscards .q[data-q] .cgacts,.xscards .q[data-q] .lghow,.xscards .q[data-q] .lgacts,.xscards .q[data-q] .lgtz,.xscards .q[data-q] [data-check],.xscards .q[data-q] .chk,
+.xscards .q[data-q] .hslot,.xscards .q[data-q] .nseg,.xscards .q[data-q] .cghow,.xscards .q[data-q] .cgctl,.xscards .q[data-q] .cgacts,.xscards .q[data-q] .lghow,.xscards .q[data-q] .lgacts,.xscards .q[data-q] .lgtz,.xscards .q[data-q] .cgtz,.xscards .q[data-q] [data-check],.xscards .q[data-q] .chk,
 .xscards .q[data-q] .nltk,.xscards .q[data-q] .cgtk{display:none !important}
 /* under each part: the verdict, what was answered, the key */
 .xsa{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline;margin:12px 0 2px;padding:10px 12px;border-radius:10px;background:var(--field);border-left:4px solid var(--rule)}

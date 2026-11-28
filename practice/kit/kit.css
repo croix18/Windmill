@@ -641,7 +641,7 @@ svg.nlg.nl-small{width:min(100%,14rem)}
    the live tint with a turquoise edge. On paper: the circle alone, 60 mm across; the key draws the graph in ink. */
 .cgp .cgw,.cgp>.ckrow{margin-left:var(--i2)} .cgp.solo .cgw,.cgp.solo>.ckrow{margin-left:0} .xq .cgp .cgw,.xq .cgp>.ckrow{margin-left:0}
 .cgw{margin-top:8px;max-width:28rem;position:relative}
-.cgc{border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.cgc{position:relative;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .cgc:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .cgw.locked .cgc{cursor:default}
 svg.cgg{display:block;width:100%;height:auto;overflow:visible;color:var(--pen)}
@@ -656,7 +656,12 @@ svg.cgg .cgsel{fill:var(--live);stroke:var(--hot);stroke-width:2.5;stroke-linejo
 svg.cgg .cggh0{stroke:var(--ink);stroke-width:6;stroke-linecap:round} svg.cgg .cggh{stroke:var(--hot);stroke-width:3.4;stroke-linecap:round}
 svg.cgg .cgcur{display:none} svg.cgg .cgcur line{stroke:var(--focus);stroke-width:1.5;stroke-dasharray:4 3} svg.cgg .cgcur circle{fill:none;stroke:var(--focus);stroke-width:2}
 .cgc:focus-visible svg.cgg .cgcur{display:inline}
-svg.cgg .cgring,svg.cgg .cgm{fill:transparent;stroke:none;touch-action:none}
+svg.cgg .cgring,svg.cgg .cgm{fill:transparent;stroke:none;touch-action:none}   /* touch-action on an SVG shape is ignored: .cgtz holds a finger's drag */
+/* the touch zone (cgraph.js zoneHtml; 28 Nov 2026): HTML over the drawing, its shape a clip-path that ends short of every label. Only
+   where a finger may touch (a touch screen): a mouse needs no zone, and the marks keep their hover under a mouse */
+.cgtz{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;display:none}
+@media (any-pointer:coarse){ .cgtz{display:block} }
+.cgw.locked .cgtz{display:none}
 @media (hover:hover){ .cgw:not(.locked) .cgc:hover svg.cgg .cgm:hover{fill:var(--field2)} }
 .cgrd{position:absolute;top:4px;left:4px;z-index:1;font:700 15px/1 var(--ui);color:var(--hotInk);background:var(--hot);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:999px;padding:6px 10px;visibility:hidden}
 .cgrd.on{visibility:visible}

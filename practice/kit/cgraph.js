@@ -149,18 +149,53 @@ function svg(p, a, o) {
   L.forEach(d => { const e = pt(d, R); els.push('<line class="' + (d === 0 ? 'cgz' : 'cgl') + '" data-d="' + d + '" x1="' + CX + '" y1="' + CY + '" x2="' + f1(e[0]) + '" y2="' + f1(e[1]) + '"/>'); });
   if (mode === 'live' && o.ghost != null) { const e = pt(o.ghost, R + 4); els.push('<line class="cggh0" x1="' + CX + '" y1="' + CY + '" x2="' + f1(e[0]) + '" y2="' + f1(e[1]) + '"/><line class="cggh" x1="' + CX + '" y1="' + CY + '" x2="' + f1(e[0]) + '" y2="' + f1(e[1]) + '"/>'); }
   els.push('<circle class="cgc0" cx="' + CX + '" cy="' + CY + '" r="2.6"/>');
-  if (mode !== 'blank') layout(secs, mode === 'key' && o.degs !== false).forEach(lb => {
+  const lbs = mode !== 'blank' ? layout(secs, mode === 'key' && o.degs !== false) : [];
+  lbs.forEach(lb => {
     if (!lb.inside) els.push('<line class="cgld" x1="' + f1(lb.e[0]) + '" y1="' + f1(lb.e[1]) + '" x2="' + f1(lb.l[0]) + '" y2="' + f1(lb.l[1]) + '"/>');
     els.push(textEl(lb)); });
   if (mode === 'live') {
-    /* the lines' ring (a touch there draws, so it does not scroll the page) and a handle on every mark, for the pointer and the checks */
+    /* the lines' ring and a handle on every mark, for the pointer and the checks (a finger's drag is held by the HTML zone below,
+       zoneHtml: Chrome ignores touch-action on an SVG shape) */
     const ring = (r0, r1) => 'M' + CX + ' ' + f1(CY - r1) + 'A' + r1 + ' ' + r1 + ' 0 1 1 ' + CX + ' ' + f1(CY + r1) + 'A' + r1 + ' ' + r1 + ' 0 1 1 ' + CX + ' ' + f1(CY - r1) + 'z' +
       'M' + CX + ' ' + f1(CY - r0) + 'A' + r0 + ' ' + r0 + ' 0 1 0 ' + CX + ' ' + f1(CY + r0) + 'A' + r0 + ' ' + r0 + ' 0 1 0 ' + CX + ' ' + f1(CY - r0) + 'z';
     els.push('<path class="cgring" d="' + ring(RING0, RING1) + '"/>');
     for (let d = 0; d < 360; d += S.step) { const c = pt(d, R); els.push('<circle class="cgm" data-d="' + d + '" cx="' + f1(c[0]) + '" cy="' + f1(c[1]) + '" r="8"/>'); }
   }
   const alt = mode === 'blank' ? 'A blank circle marked every ' + S.step + '°, numbered every 30°, with a line from the center to 0°.' : list.length ? 'Circle graph: ' + listWords(list.map(s => ({ name: s.name || 'no name', deg: s.deg }))) + '.' : say(p, list);
-  return '<svg class="cgg cg-' + mode + (o.cls ? ' ' + o.cls : '') + '" viewBox="0 0 ' + W + ' ' + H + '"' + (mode === 'live' ? ' aria-hidden="true" focusable="false"' : ' role="img" aria-label="' + esc(alt) + '"') + '>' + els.join('') + '</svg>';
+  return '<svg class="cgg cg-' + mode + (o.cls ? ' ' + o.cls : '') + '" viewBox="0 0 ' + W + ' ' + H + '"' + (mode === 'live' ? ' aria-hidden="true" focusable="false"' : ' role="img" aria-label="' + esc(alt) + '"') + '>' + els.join('') + '</svg>' + (mode === 'live' ? zoneHtml(lbs) : '');
+}
+/* the touch zone, live only (28 Nov 2026, the lead's ruling after M7 Unit 7: a finger dragging a line scrolled the page 179 px and
+   the line stayed; taps worked): where a finger draws and drags the lines and the page does not scroll — an HTML box laid over the
+   drawing, as the grid's (lgraph.js zoneHtml), because Chrome honors touch-action on HTML and not on an SVG shape (the ring and the
+   handles had touch-action:none, which a finger's drag ignored). Its shape (clip-path, which Chrome's touch-action honors too) is the
+   ring from RING0 out to ZOUT, a little past the circle, ending ZGAP short of every label a swipe should scroll: the numbers round
+   the circle and the names, inside it or beside it — so near a number's corner the zone ends at the rim, and a line is dragged by
+   its outer part. A finger inside the circle, on a number or on a name scrolls; a tap works anywhere, as before. */
+const ZOUT = R + 14, ZGAP = 2, ZSTEP = 3;
+function zoneHtml(lbs) {
+  const boxes = [];
+  for (let d = 0; d < 360; d += 30) { const c = pt(d, RN), w = tw(d + '°', FN); boxes.push([c[0] - w / 2, c[1] - FN * 0.62, w, FN * 1.15]); }   /* as layout() boxes the numbers */
+  (lbs || []).forEach(o => boxes.push([o.anchor === 'start' ? o.x : o.anchor === 'end' ? o.x - o.w : o.x - o.w / 2, o.y - o.h / 2, o.w, o.h]));
+  /* where a ray from the center at angle a meets a box (grown by ZGAP): [in, out] along it, or null */
+  const span = (b, sx, sy) => { let lo = -Infinity, hi = Infinity;
+    for (const [s, a0, a1] of [[sx, b[0] - ZGAP - CX, b[0] + b[2] + ZGAP - CX], [sy, b[1] - ZGAP - CY, b[1] + b[3] + ZGAP - CY]]) {
+      if (Math.abs(s) < 1e-9) { if (a0 > 0 || a1 < 0) return null; } else { const t0 = a0 / s, t1 = a1 / s; lo = Math.max(lo, Math.min(t0, t1)); hi = Math.min(hi, Math.max(t0, t1)); } }
+    return hi >= Math.max(lo, 0) ? [lo, hi] : null; };
+  /* a degree at a time: the zone along each ray, pushed out past a label inside the circle and in before one outside it */
+  const rin = [], rout = [];
+  for (let a = 0; a < 360; a++) { const sx = Math.sin(rad(a)), sy = -Math.cos(rad(a)); let i = RING0, u = ZOUT;
+    boxes.forEach(b => { const t = span(b, sx, sy); if (!t) return;
+      if (Math.hypot(b[0] + b[2] / 2 - CX, b[1] + b[3] / 2 - CY) < R) i = Math.max(i, t[1]); else u = Math.min(u, Math.max(t[0], 0)); });
+    rin.push(i); rout.push(u); }
+  /* the outline every ZSTEP degrees, each corner the tightest of the degrees its edges span, so no edge cuts into a label; the ring
+     as one polygon, the outer edge clockwise and the inner one back, the even-odd rule making the hole */
+  const tight = (arr, a, f) => { let v = arr[a]; for (let k = -ZSTEP; k <= ZSTEP; k++) v = f(v, arr[(a + k + 360) % 360]); return v; };
+  const out = [], inn = [];
+  for (let a = 0; a < 360; a += ZSTEP) { let u = tight(rout, a, Math.min), i = tight(rin, a, Math.max); if (u < i) u = i = (u + i) / 2;   /* a label across the ring: none there */
+    out.push(pt(a, u)); inn.push(pt(a, i)); }
+  const pc = q => (Math.round(q[0] / W * 10000) / 100) + '% ' + (Math.round(q[1] / H * 10000) / 100) + '%';
+  const ring = out.concat([out[0], inn[0]]).concat(inn.slice(1).reverse()).concat([inn[0]]).map(pc).join(',');
+  return '<div class="cgtz" aria-hidden="true" style="clip-path:polygon(evenodd,' + ring + ')"></div>';
 }
 /* the key, drawn, with its words under it (the teacher reads both; a screen reader the label) */
 function keyHtml(p) { return '<span class="cgkey">' + svg(p, graphOf(p), { mode: 'key' }) + '<span class="cgkw">' + esc(keyWords(p)) + '</span></span>'; }
