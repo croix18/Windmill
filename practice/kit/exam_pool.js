@@ -28,9 +28,9 @@ var POOL = /^#exam-pool$/.test(location.hash || '');           /* read before ui
 var U, J, LET = 'ABCDEFGH';
 
 /* ---- the skeleton: the fields of the set the kit's own code reads off an item or a part when it draws and paints it in
-   exam mode (audited: ui.js build/render/partHtml/choicesHtml/nlHtml/cgHtml/paintItem/paintChoices/nlPaint/cgPaint/
-   restoreOne, pager.js, nline.js spec/widget/svg/say, cgraph.js spec/norm/widget/svg/namesHtml/say/done, judge.js
-   boxesOf/boxAns/answered). Nothing else of an item or a part leaves the teacher copy. */
+   exam mode (audited: ui.js build/render/partHtml/choicesHtml/nlHtml/cgHtml/lgHtml/paintItem/paintChoices/nlPaint/cgPaint/
+   lgPaint/restoreOne, pager.js, nline.js spec/widget/svg/say, cgraph.js spec/norm/widget/svg/namesHtml/say/done, lgraph.js
+   spec/norm/widget/svg/say/home/done, judge.js boxesOf/boxAns/answered). Nothing else of an item or a part leaves the teacher copy. */
 var ITEM = {
   type: 'parts | solo | mc | multi: build() and render() pick the card, and ITEMS the part type, by it',
   opts: 'mc and multi: only how many choices (choicesHtml and paintChoices loop over it); each choice is view.opt, recorded',
@@ -39,12 +39,14 @@ var ITEM = {
 };
 var PART = {
   label: 'the part\'s letter: its id (3a), its line ("a.") and its "1 pt"',
-  kind: 'textType (mc, nline, cgraph or a box), the box\'s data-kind for the keypad, the box\'s kind for the boxes',
+  kind: 'textType (mc, nline, cgraph, lgraph or a box), the box\'s data-kind for the keypad, the box\'s kind for the boxes',
   imode: 'the box\'s inputmode for a phone\'s keyboard',
   opts: 'a multiple-choice part: only how many choices, as an item\'s',
   line: 'a number line: {lo, st, n}, the axis the student graphs on (nline.js spec), as numbers',
   circle: 'a circle graph: {step}, its marks (cgraph.js spec)',
   cats: 'a circle graph: its categories\' names, as the names row lists them; the stub makes graph = [{name}] of them, no sizes',
+  grid: 'a line on a grid: {x, y, xs, ys, xn, yn, xname, yname}, the window the student plots on (lgraph.js spec), as strings — never its line',
+  domain: 'a line on a grid, a story\'s: [x0, x1], between which the widget draws the student\'s own line, and Home\'s column (the question\'s, as its window is; the line, m and b, is never sent)',
   boxes: 'declared boxes ([{pre, unit, say, placeholder, imode, kind, form}]), judge.js boxesOf\'s fallback to view.boxes',
   form: 'the declared form ({label, expect, precision, simplest, equiv}), what a box is to be written as',
   flab: 'not the unit\'s: the form label the page shows over the box (judge.js formOf(p).label, worked out here from the key, as the page does)'
@@ -60,9 +62,12 @@ function skelPart(p){
   if (Array.isArray(p.opts)) o.opts = p.opts.map(function(){ return ''; });
   if (p.kind === 'nline'){ var S = K.NL.spec(p); o.line = {lo: S.lo, st: S.st, n: S.n}; }
   if (p.kind === 'cgraph'){ var C = K.CG.spec(p); o.circle = {step: C.step}; o.cats = C.cats.slice(); }
+  if (p.kind === 'lgraph'){ var G = p.grid || {}; o.grid = {}; ['x', 'y'].forEach(function(k){ if (Array.isArray(G[k])) o.grid[k] = G[k].slice(0, 2).map(String); });
+    ['xs', 'ys', 'xn', 'yn', 'xname', 'yname'].forEach(function(k){ if (G[k] != null && (typeof G[k] === 'string' || typeof G[k] === 'number')) o.grid[k] = String(G[k]); });
+    if (Array.isArray(p.domain)) o.domain = p.domain.slice(0, 2).map(String); }
   if (Array.isArray(p.boxes)) o.boxes = p.boxes.map(function(b){ return pick(b || {}, BOXK); });
   if (plain(p.form)) o.form = pick(p.form, FORMK);
-  if (p.kind !== 'mc' && p.kind !== 'nline' && p.kind !== 'cgraph'){ var fl = ''; try { fl = J.formOf(p).label || ''; } catch(e){} if (fl) o.flab = fl; }
+  if (p.kind !== 'mc' && p.kind !== 'nline' && p.kind !== 'cgraph' && p.kind !== 'lgraph'){ var fl = ''; try { fl = J.formOf(p).label || ''; } catch(e){} if (fl) o.flab = fl; }
   return o;
 }
 function skelItem(it){
@@ -119,16 +124,18 @@ function keyTextOf(it){
   var x = it.x;
   if (it.type === 'nline') return K.NL.keyText(K.NL.graphOf(x));
   if (it.type === 'cgraph') return K.CG.keyText(K.CG.graphOf(x));
+  if (it.type === 'lgraph') return K.LG.keyText(x);
   if (it.type === 'mc') return LET[x.correct];
   if (it.type === 'multi') return x.correct.map(function(k){ return LET[k]; }).join(',');
   var t = U.keyText(x); return Array.isArray(t) ? t.map(String) : String(t);
 }
 /* the answers a proof tries (check/pack.js's): the key, and a wrong answer */
-function keyAns(it){ var x = it.x; return it.type === 'nline' ? K.NL.graphOf(x) : it.type === 'cgraph' ? K.CG.graphOf(x) : it.type === 'mc' ? x.correct : it.type === 'multi' ? x.correct.slice() : U.keyText(x); }
+function keyAns(it){ var x = it.x; return it.type === 'nline' ? K.NL.graphOf(x) : it.type === 'cgraph' ? K.CG.graphOf(x) : it.type === 'lgraph' ? K.LG.keyAns(x) : it.type === 'mc' ? x.correct : it.type === 'multi' ? x.correct.slice() : U.keyText(x); }
 function wrongAns(it){
   var x = it.x;
   if (it.type === 'nline'){ var Sp = K.NL.spec(x), g = K.NL.graphOf(x), i = K.NL.idx(Sp, g.c); return {c: K.NL.kstr(K.NL.val(Sp, i < Sp.n ? i + 1 : i - 1)), closed: g.closed, dir: g.dir}; }
   if (it.type === 'cgraph'){ var k = K.CG.graphOf(x), st = K.CG.spec(x).step, a = k.map(function(s){ return {name: s.name, deg: s.deg}; }); a[0].deg += st; a[1].deg -= st; return a; }
+  if (it.type === 'lgraph') return K.LG.wrongAns(x);
   if (it.type === 'mc' || it.type === 'multi'){ var n = (x.opts || []).length, C = it.type === 'mc' ? [x.correct] : x.correct, b = 0; while (C.indexOf(b) >= 0 && b < n) b++; return it.type === 'mc' ? b : [b]; }
   var B = J.boxesOf(x); return B ? B.map(function(){ return '987654'; }) : '987654';
 }
@@ -175,7 +182,7 @@ function drawAll(seeds, keepSheet){
   return out;
 }
 function init(){
-  U = window.Unit; J = K.Judge({U: U, V: U.view, K: K, NL: K.NL, CG: K.CG});
+  U = window.Unit; J = K.Judge({U: U, V: U.view, K: K, NL: K.NL, CG: K.CG, LG: K.LG});
   wrapView();
   var c = courseOf();
   var api = {

@@ -143,7 +143,11 @@ function draw(U, P, form, items, sheet, keys){
     var p = by[it.id], host = list.querySelector('[data-host="' + it.id + '"]') || list.querySelector('.q[data-q="' + it.id + '"]'); if (!p || !host) return;
     var row = el('div', 'xsa xs-' + p.result); row.setAttribute('data-xs', it.id);
     row.appendChild(el('span', 'xsv', WORDS[p.result]));
-    var a = el('div', 'xsans'); a.appendChild(el('span', 'xsl', 'Answered')); var at = el('span', 'xst' + (p.answer.trim() ? '' : ' xsblank'), p.answer.trim() ? p.answer : 'Blank'); a.appendChild(at); row.appendChild(a);
+    var a = el('div', 'xsans'); a.appendChild(el('span', 'xsl', 'Answered')); var at = el('span', 'xst' + (p.answer.trim() ? '' : ' xsblank'), p.answer.trim() ? p.answer : 'Blank'); a.appendChild(at);
+    /* a line on a grid (27 Nov 2026): the student's own points and line, drawn from the answer read back as points on the grid's
+       intersections (lgraph.js parseAnswer: nothing of the text but its numbers reaches the drawing) */
+    if (it.type === 'lgraph' && window.Kit.LG){ var pts = []; try { pts = window.Kit.LG.parseAnswer(it.x, p.answer); } catch(e){} if (pts.length){ var gd = el('span', 'xsgraph lgkey'); gd.innerHTML = window.Kit.LG.svg(it.x, pts, {mode: 'key', cls: 'lg-small'}); a.appendChild(gd); } }
+    row.appendChild(a);
     var kk = el('div', 'xskey'); kk.appendChild(el('span', 'xsl', 'Key'));
     var kv = el('span', 'xskv');
     if (keys[it.id]) kv.innerHTML = keys[it.id];          /* the page's own key, typeset: the unit's own HTML, never the payload's */

@@ -2,13 +2,14 @@
    the site's side of a test (exam/server.js) judge with one source and can never disagree on an answer: a part's boxes, a
    blank, "can't read this yet", the unit's own judge, equivalent forms (core.js Kit.Ans), and what Finish does to a part in
    "Like the real test". Pure: no DOM, no page state — the context (ui.js ctxOf) is passed in by whoever calls it.
-     var J = Kit.Judge({U: window.Unit, V: Unit.view, K: Kit, NL: Kit.NL, CG: Kit.CG});
-     J.answered(it, a)              is the part answered (every box filled; a point placed; a circle graph done)
+     var J = Kit.Judge({U: window.Unit, V: Unit.view, K: Kit, NL: Kit.NL, CG: Kit.CG, LG: Kit.LG});
+     J.answered(it, a)              is the part answered (every box filled; a point placed; a circle graph done; two points on a grid)
      J.judge(it, a, ctx, tries)     → {v: right|form|wrong|unread|blank, what, …}   (ui.js judgeAns)
      J.atFinish(it, a, ctx, tries)  → {v: right|wrong|blank|unread, f, msg?}   what Finish makes of it on "Like the real test":
                                       a blank or unreadable answer is marked wrong with msg as its note; an "Almost" is not right
-   it: {type: 'text'|'mc'|'multi'|'nline'|'cgraph', x: the part (or the item, for mc and multi)}; a: the answer as the page keeps it.
-   A browser script (Kit.Judge, after core.js, nline.js and cgraph.js; before ui.js) and a Node module ({Judge, plainText}). */
+   it: {type: 'text'|'mc'|'multi'|'nline'|'cgraph'|'lgraph', x: the part (or the item, for mc and multi)}; a: the answer as the page keeps it.
+   A browser script (Kit.Judge, after core.js, nline.js, cgraph.js and lgraph.js; before ui.js) and a Node module ({Judge, plainText}).
+   A caller that gives no LG (a line on a grid, 27 Nov 2026) gets the kit's own, required beside this file under Node. */
 (function (root) {
 'use strict';
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -23,11 +24,11 @@ function plainText(h){
     return Object.prototype.hasOwnProperty.call(NAMED, e) ? NAMED[e] : m; }).replace(/&(amp|lt|gt|quot|nbsp)(?![A-Za-z0-9;])/g, function(m, e){ return NAMED[e]; });   /* the old ones a parser reads without their ";" */
 }
 function Judge(o){
-var U = o.U, V = o.V || U.view, K = o.K, NL = o.NL || K.NL, CG = o.CG || K.CG;
+var U = o.U, V = o.V || U.view, K = o.K, NL = o.NL || K.NL, CG = o.CG || K.CG, LG = o.LG || K.LG || lgNode();
 /* ---- several boxes in one part (ui.js, 15 Nov 2026): view.boxes(part), two or more; fewer is the one box of before */
 var BOXES = typeof WeakMap === 'function' ? new WeakMap() : null;
 function boxesOf(p){
-  if (!p || p.kind === 'mc' || p.kind === 'nline' || p.kind === 'cgraph') return null;
+  if (!p || p.kind === 'mc' || p.kind === 'nline' || p.kind === 'cgraph' || p.kind === 'lgraph') return null;
   if (BOXES && BOXES.has(p)) return BOXES.get(p);
   var b = null; try { b = V.boxes ? V.boxes(p) : null; } catch(e){ b = null; }
   if (!b && Array.isArray(p.boxes)) b = p.boxes;
@@ -40,10 +41,11 @@ function boxAns(p, a){                                     /* a part's answer as
 }
 function boxSay(bx, k){ var s = bx.say || plainText(bx.pre || '').replace(/\s*=\s*$/, '').trim() || plainText(bx.unit || '').trim(); return s || 'box ' + (k + 1); }
 function answered(it, a){ if (it.type === 'text' && boxesOf(it.x)) return boxAns(it.x, a).every(function(v){ return v.trim() !== ''; });   /* several boxes: every one filled */
-  return it.type === 'multi' ? !!(a && a.length) : it.type === 'nline' ? !NL.empty(a) : it.type === 'cgraph' ? CG.done(it.x, a) : a != null && String(a).trim() !== ''; }
+  return it.type === 'multi' ? !!(a && a.length) : it.type === 'nline' ? !NL.empty(a) : it.type === 'cgraph' ? CG.done(it.x, a) : it.type === 'lgraph' ? LG.done(it.x, a) : a != null && String(a).trim() !== ''; }
 function judge(it, a, ctx, tries){
   if (it.type === 'nline'){ try { return NL.judge(it.x, a, ctx, U.judge.nline); } catch(e){ return {v: 'unread', what: ['Place the point, then choose a dot and an arrow.']}; } }
   if (it.type === 'cgraph'){ try { return CG.judge(it.x, a, ctx, U.judge.cgraph); } catch(e){ return {v: 'unread', what: ['Draw the lines, then name every sector.']}; } }
+  if (it.type === 'lgraph'){ try { return LG.judge(it.x, a, ctx, U.judge.lgraph); } catch(e){ return {v: 'unread', what: ['Place two points on the grid.']}; } }
   var B = it.type === 'text' ? boxesOf(it.x) : null;
   if (B){                                                   /* several boxes: all blank is blank; some blank is not a try yet */
     var bs = boxAns(it.x, a), empty = bs.map(function(v){ return v.trim() === ''; });
@@ -113,6 +115,8 @@ function equivBoxes(it, a, f){
 }
 return {boxesOf: boxesOf, boxAns: boxAns, boxSay: boxSay, answered: answered, judge: judge, atFinish: atFinish, formOf: formOf, tidy: tidy, equivUp: equivUp, boxForm: boxForm, boxKeys: boxKeys, equivBoxes: equivBoxes, plainText: plainText};
 }
+/* under Node a caller written before lgraph.js (27 Nov 2026) passes no LG: the kit's own, beside this file; in a page Kit.LG is there */
+function lgNode(){ try { return typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./lgraph.js') : null; } catch(e){ return null; } }
 Judge.plainText = plainText;
 if (typeof module !== 'undefined' && module.exports) module.exports = {Judge: Judge, plainText: plainText};
 else { var Kt = root.Kit = root.Kit || {}; Kt.Judge = Judge; }

@@ -7,11 +7,11 @@
 const path = require('path');
 const dir = path.resolve(process.argv[2] || '.'), SETS = +process.argv[3] || 60;
 const KIT = path.join(__dirname, '..');
-const U = require(path.join(dir, 'unit.js')), K = require(path.join(KIT, 'core.js')), NL = require(path.join(KIT, 'nline.js')), CG = require(path.join(KIT, 'cgraph.js'));
-const { Judge } = require(path.join(KIT, 'judge.js')), { pack, unpack, problems } = require(path.join(KIT, 'pack.js'));
-const J = Judge({ U, V: U.view, K, NL, CG });
+const U = require(path.join(dir, 'unit.js')), K = require(path.join(KIT, 'core.js')), NL = require(path.join(KIT, 'nline.js')), CG = require(path.join(KIT, 'cgraph.js')), LG = require(path.join(KIT, 'lgraph.js'));
+const { Judge } = require(path.join(KIT, 'judge.js')), { pack, unpack, problems } = require(path.join(KIT, 'pack.js')), { wrongOf } = require('./boxes.js');
+const J = Judge({ U, V: U.view, K, NL, CG, LG });
 const show = v => JSON.stringify(v, (k, x) => typeof x === 'bigint' ? x + 'n' : typeof x === 'function' ? '(fn)' : x === undefined ? '(undef)' : x);
-const typeOf = p => p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : 'text';
+const typeOf = p => p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : p.kind === 'lgraph' ? 'lgraph' : 'text';
 /* the set's parts as the page draws them (ui.js render, the whole test) */
 function itemsOf(seed) {
   const g = U.generate(seed), out = []; let qn = 0;
@@ -22,17 +22,23 @@ function itemsOf(seed) {
   }));
   return out;
 }
-const key = (it) => it.type === 'nline' ? NL.graphOf(it.x) : it.type === 'cgraph' ? CG.graphOf(it.x) : it.type === 'mc' ? it.x.correct : it.type === 'multi' ? it.x.correct.slice() : U.keyText(it.x);
+const key = (it) => it.type === 'nline' ? NL.graphOf(it.x) : it.type === 'cgraph' ? CG.graphOf(it.x) : it.type === 'lgraph' ? LG.keyAns(it.x) : it.type === 'mc' ? it.x.correct : it.type === 'multi' ? it.x.correct.slice() : U.keyText(it.x);
 function wrong(it) {
   if (it.type === 'nline') { const Sp = NL.spec(it.x), g = NL.graphOf(it.x), i = NL.idx(Sp, g.c); return { c: NL.kstr(NL.val(Sp, i < Sp.n ? i + 1 : i - 1)), closed: g.closed, dir: g.dir }; }
   if (it.type === 'cgraph') { const k = CG.graphOf(it.x), st = CG.spec(it.x).step, a = k.map(s => ({ name: s.name, deg: s.deg })); a[0].deg += st; a[1].deg -= st; return a; }
-  const B = J.boxesOf(it.x); return B ? B.map(() => '987654') : '987654';
+  if (it.type === 'lgraph') return LG.wrongAns(it.x);
+  return wrongOf(U, it.x);                                  /* 987654, or a part with boxes: its first number box plus 1 (27 Nov 2026) */
 }
 /* the answers each part is tried with: [label, answer, must be right?, must not be right?] */
 function tries(it) {
   if (it.type === 'mc' || it.type === 'multi') { const n = (it.x.opts || it.x.choices || []).length || 4, out = [];
     for (let k = 0; k < n; k++) out.push(['option ' + 'ABCDEFGH'[k], it.type === 'multi' ? [k] : k, false, false]);
     out.push(['the key', key(it), true, false]); return out; }
+  if (it.type === 'lgraph') {                              /* a line on a grid (27 Nov 2026): its points round-trip exactly — the key, the key's points in reverse, every grid point of the line, a wrong one, one point */
+    const all = LG.keyGrid(it.x).map(q => [LG.kstr(q.x), LG.kstr(q.y)]);
+    return [['the key', key(it), true, false], ['the key reversed', key(it).slice().reverse(), true, false], ['three points of the line', all.slice(0, 3), all.length >= 3, false],
+      ['a wrong answer', wrong(it), false, true], ['one point', key(it).slice(0, 1), false, true]];
+  }
   return [['the key', key(it), true, false], ['a wrong answer', wrong(it), false, true]];
 }
 const fails = {}; let parts = 0, seen = new Set();

@@ -4,13 +4,14 @@
 Refuses unless kit/check/pack.js passes for the unit (every part judges the same after it is sent as text). Then writes, beside
 the unit's page (never touching the practice page, the teacher copy or their outputs):
   <Course> Unit N Test.html   the test page: one self-contained file like the practice page — the kit's CSS and the unit's own,
-              the fonts, KaTeX, tex.js, core.js, nline.js, cgraph.js, judge.js (ui.js makes its judge at load; exam_unit.js takes
+              the fonts, KaTeX, tex.js, core.js, nline.js, cgraph.js, lgraph.js, judge.js (ui.js makes its judge at load; exam_unit.js takes
               the judging out of it), pager.js, ui.js, calc.js, scratch.js, exam_unit.js, trace.js (the log), proctor.js (full
               screen, away, the rule, no copying; 16 Nov 2026), exam.js, and the keypad's key list.
               NONE of the unit's scripts. pager.js, scratch.js, ui.js and calc.js are held inert (<script type="text/x-kit-held">)
               until exam.js has the test from the site; then it makes the stub unit and runs them, in their order.
   test_bundle/   the site's bundle, for a bundler that follows static require()s: the unit's scripts and the kit files they
-              require, in the same relative layout (<unit>/…, kit/…), with kit/judge.js, kit/pack.js, kit/exam/server.js;
+              require, in the same relative layout (<unit>/…, kit/…), with kit/judge.js, kit/pack.js, kit/exam/server.js (and the
+              kit files it requires: core.js, nline.js, cgraph.js, lgraph.js);
               index.js → {course, unit, cv, kit, U, server}; sample.json, one drawn test's priv (with its keys as answers) for
               the site to judge once at start-up.
 Then runs kit/check/exam_page.js on the unit (--no-check skips it, for a look only). The page itself is made by kit/build.py
@@ -68,7 +69,7 @@ body += "<script>window.KIT_EXAM_CFG=" + dump(excfg) + ";</script>\n<script>" + 
 first, rest = body.split("\n", 1)
 first = re.sub(r"<title>.*?</title>", "<title>" + TITLE.replace("&", "&amp;").replace("<", "&lt;") + "</title>", first, count=1)
 # nothing of the unit: a long distinctive line of each of its scripts (one the kit's own files do not have) must not be on the page
-KITTEXT = "".join(rk(f) for f in ("core.js", "nline.js", "cgraph.js", "judge.js", "pager.js", "scratch.js", "ui.js", "calc.js", "tex.js", "exam_unit.js", "trace.js", "proctor.js", "exam.js"))
+KITTEXT = "".join(rk(f) for f in ("core.js", "nline.js", "cgraph.js", "lgraph.js", "judge.js", "pager.js", "scratch.js", "ui.js", "calc.js", "tex.js", "exam_unit.js", "trace.js", "proctor.js", "exam.js"))
 for s in cfg["scripts"]:
     for line in ru(s).splitlines():
         t = line.strip()
@@ -127,11 +128,11 @@ open(os.path.join(B, "index.js"), "w", encoding="utf-8").write(
 # one drawn test, as the page draws its ITEMS (ui.js render: the whole test), packed, with its keys as the answers
 SAMPLE = r"""
 const path = require('path'), B = process.argv[1], U = require(path.join(B, process.argv[2], 'unit.js')), P = require(path.join(B, 'kit', 'pack.js'));
-const NL = require(path.join(B, 'kit', 'nline.js')), CG = require(path.join(B, 'kit', 'cgraph.js')), LET = 'ABCDEFGH';
+const NL = require(path.join(B, 'kit', 'nline.js')), CG = require(path.join(B, 'kit', 'cgraph.js')), LG = require(path.join(B, 'kit', 'lgraph.js')), LET = 'ABCDEFGH';
 const seed = require('crypto').randomBytes(16).toString('hex'), g = U.generate(seed), out = [], ans = {}; let qn = 0;
-const tt = p => p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : 'text';
-const kt = it => it.type === 'nline' ? NL.keyText(NL.graphOf(it.x)) : it.type === 'cgraph' ? CG.keyText(CG.graphOf(it.x)) : it.type === 'mc' ? LET[it.x.correct] : it.type === 'multi' ? it.x.correct.map(k => LET[k]).join(',') : U.keyText(it.x);
-const ka = it => it.type === 'nline' ? NL.graphOf(it.x) : it.type === 'cgraph' ? CG.graphOf(it.x) : it.type === 'mc' ? it.x.correct : it.type === 'multi' ? it.x.correct.slice() : U.keyText(it.x);
+const tt = p => p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : p.kind === 'lgraph' ? 'lgraph' : 'text';
+const kt = it => it.type === 'nline' ? NL.keyText(NL.graphOf(it.x)) : it.type === 'cgraph' ? CG.keyText(CG.graphOf(it.x)) : it.type === 'lgraph' ? LG.keyText(it.x) : it.type === 'mc' ? LET[it.x.correct] : it.type === 'multi' ? it.x.correct.map(k => LET[k]).join(',') : U.keyText(it.x);
+const ka = it => it.type === 'nline' ? NL.graphOf(it.x) : it.type === 'cgraph' ? CG.graphOf(it.x) : it.type === 'lgraph' ? LG.keyAns(it.x) : it.type === 'mc' ? it.x.correct : it.type === 'multi' ? it.x.correct.slice() : U.keyText(it.x);
 g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++;
   if (it.type === 'parts') it.parts.forEach((p, pi) => out.push({ id: qn + p.label, type: tt(p), x: p, sib: pi > 0 ? qn + it.parts[0].label : null, sibPart: pi > 0 ? it.parts[0] : null, aShown: true, pos: si + '.' + ii + '.' + pi, lab: qn + p.label }));
   else if (it.type === 'solo') out.push({ id: String(qn), type: tt(it.part), x: it.part, sib: null, sibPart: null, aShown: true, pos: si + '.' + ii + '.-1', lab: String(qn) });
@@ -150,14 +151,14 @@ if r.returncode: sys.exit("REFUSED: the bundle does not judge its own sample rig
 if LESSONS:
     LSAMPLE = r"""
 const path = require('path'), fs = require('fs'), [B, UN, KITD, BJ] = process.argv.slice(1), U = require(path.join(B, UN, 'unit.js'));
-const P = require(path.join(B, 'kit', 'pack.js')), NL = require(path.join(B, 'kit', 'nline.js')), CG = require(path.join(B, 'kit', 'cgraph.js')), L = require(path.join(KITD, 'exam_lesson.js')), LET = 'ABCDEFGH';
+const P = require(path.join(B, 'kit', 'pack.js')), NL = require(path.join(B, 'kit', 'nline.js')), CG = require(path.join(B, 'kit', 'cgraph.js')), LG = require(path.join(B, 'kit', 'lgraph.js')), L = require(path.join(KITD, 'exam_lesson.js')), LET = 'ABCDEFGH';
 const bd = JSON.parse(fs.readFileSync(BJ, 'utf8')), w = { Unit: Object.assign({}, U, { view: Object.assign({}, U.view), judge: Object.assign({}, U.judge) }), CADENCE_BANK: bd.bank, CADENCE_MAP: bd.map, KIT_KEYSET: bd.keyset, Kit: Object.assign({}, require(path.join(B, 'kit', 'core.js'))) };
 require(path.join(B, 'kit', 'bank_node.js'))(w, undefined);
 const KB = w.Kit.Bank, UB = w.Unit, ls = L.lessonsOf(KB), scope = ls[require('crypto').randomInt(ls.length)].scope, seed = require('crypto').randomBytes(16).toString('hex');
 const g = L.setOf(w.Kit, U.id, KB, scope, seed), out = [], ans = {}; let qn = 0;
-const tt = p => p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : 'text';
-const kt = it => it.type === 'nline' ? NL.keyText(NL.graphOf(it.x)) : it.type === 'cgraph' ? CG.keyText(CG.graphOf(it.x)) : it.type === 'mc' ? LET[it.x.correct] : it.type === 'multi' ? it.x.correct.map(k => LET[k]).join(',') : UB.keyText(it.x);
-const ka = it => it.type === 'nline' ? NL.graphOf(it.x) : it.type === 'cgraph' ? CG.graphOf(it.x) : it.type === 'mc' ? it.x.correct : it.type === 'multi' ? it.x.correct.slice() : UB.keyText(it.x);
+const tt = p => p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : p.kind === 'lgraph' ? 'lgraph' : 'text';
+const kt = it => it.type === 'nline' ? NL.keyText(NL.graphOf(it.x)) : it.type === 'cgraph' ? CG.keyText(CG.graphOf(it.x)) : it.type === 'lgraph' ? LG.keyText(it.x) : it.type === 'mc' ? LET[it.x.correct] : it.type === 'multi' ? it.x.correct.map(k => LET[k]).join(',') : UB.keyText(it.x);
+const ka = it => it.type === 'nline' ? NL.graphOf(it.x) : it.type === 'cgraph' ? CG.graphOf(it.x) : it.type === 'lgraph' ? LG.keyAns(it.x) : it.type === 'mc' ? it.x.correct : it.type === 'multi' ? it.x.correct.slice() : UB.keyText(it.x);
 g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++;
   if (it.type === 'parts') it.parts.forEach((p, pi) => out.push({ id: qn + p.label, type: tt(p), x: p, sib: pi > 0 ? qn + it.parts[0].label : null, sibPart: pi > 0 ? it.parts[0] : null, aShown: true, pos: si + '.' + ii + '.' + pi, lab: qn + p.label }));
   else if (it.type === 'solo') out.push({ id: String(qn), type: tt(it.part), x: it.part, sib: null, sibPart: null, aShown: true, pos: si + '.' + ii + '.-1', lab: String(qn) });

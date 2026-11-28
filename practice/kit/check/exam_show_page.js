@@ -43,7 +43,7 @@ if (!m) { console.log('exam show: not a unit id'); process.exit(1); }
   await p0.goto(base); await p0.waitForFunction(() => window.Kit && Kit.ExamPool && window.PracticeKit, null, { timeout: 60000 }); await sleep(500);
   const plain = await p0.evaluate(() => ({ show: !!window.Kit.ExamShow, view: !!document.getElementById('xShow'), cls: document.documentElement.className, hash: location.hash }));
   if (plain.show || plain.view || /xshow/.test(plain.cls) || !/^#set-\d+$/.test(plain.hash)) fail('without #test= the page is not as before: ' + JSON.stringify(plain));
-  const T = await p0.evaluate(() => { const f = Kit.ExamPool.draw(1)[0], items = f.priv.map(t => Kit.unpack(t)); return { seed: f.seed, cv: f.pub.cv, kit: f.pub.kit, items: items.map(it => ({ id: it.id, type: it.type, key: it.keyText })), sheet: Kit.ExamPool.sheet(f.seed) }; });
+  const T = await p0.evaluate(() => { const f = Kit.ExamPool.draw(1)[0], items = f.priv.map(t => Kit.unpack(t)); return { seed: f.seed, cv: f.pub.cv, kit: f.pub.kit, items: items.map(it => ({ id: it.id, type: it.type, key: it.keyText, x: it.type === 'lgraph' ? it.x : null })), sheet: Kit.ExamPool.sheet(f.seed) }; });
   await p0.goto(base + '#set-4821'); await p0.reload(); await p0.waitForFunction(() => window.PracticeKit, null, { timeout: 60000 }); await sleep(400);
   const set4821 = await p0.evaluate(() => ({ hash: location.hash, show: !!document.getElementById('xShow') }));
   if (set4821.hash !== '#set-4821' || set4821.show) fail('#set-4821 is not as before: ' + JSON.stringify(set4821));
@@ -83,6 +83,28 @@ if (!m) { console.log('exam show: not a unit id'); process.exit(1); }
   ok('the test as drawn: ' + r.n + ' cards, the seed\'s sheet exactly; ' + r.rows.length + ' parts, each with its verdict, its answer as text and its key; markup in an answer stays text; nothing in a card takes the focus; the head with the code and the score');
   await p.reload(); const s2 = await shown(p);
   if (s2.state !== 'shown' || s2.cards !== T.sheet.length || !/^#test=/.test(s2.hash)) fail('a reload: ' + JSON.stringify(s2)); else ok('a reload shows the same');
+  /* a line on a grid (27 Nov 2026): the student's own points and line drawn under "Answered", from the answer read as points —
+     the key's own text, "(x, y), (x, y)" and JSON pairs, a wrong answer, one point; markup (above) draws nothing */
+  if (T.items.some(it => it.type === 'lgraph')) {
+    const LG = require(path.join(KIT, 'lgraph.js')); let k = 0;
+    const lgParts = T.items.map(it => { if (it.type !== 'lgraph') return [it.id, Array.isArray(it.key) ? it.key.join(', ') : String(it.key), 'right', it.key];
+      const kp = LG.keyAns(it.x), w = LG.wrongAns(it.x), f = (k++) % 4, pts = f === 2 ? w : f === 3 ? kp.slice(0, 1) : kp;
+      const text = f === 0 ? it.key : f === 1 ? pts.map(q => '(' + q[0].replace('-', '−') + ', ' + q[1].replace('-', '−') + ')').join(', ') : f === 2 ? JSON.stringify(pts) : 'lgraph:' + pts.map(q => q.join(',')).join('|');
+      return [it.id, text, f === 0 || f === 1 ? 'right' : 'wrong', it.key]; });
+    await p.goto(base + '#test=' + b64u(JSON.stringify({ v: 1, course: m[1], unit: +m[2], seed: T.seed, cv: T.cv, kit: T.kit, code: 'K7QF2M9DX4TB', points: 1, of: T.items.length, parts: lgParts }))); await p.reload();   /* a new #test= on the same page is only a hash change */
+    if ((await shown(p)).state !== 'shown') fail('a payload with readable graphs was not shown');
+    const drawn = await p.evaluate(ids => ids.map(id => { const r = document.querySelector('#xShow [data-xs="' + id + '"]'), g = r && r.querySelector('.xsans .xsgraph svg');
+      return g ? { pts: Array.from(g.querySelectorAll('.lgpt')).map(e => [e.dataset.x, e.dataset.y]), lines: g.querySelectorAll('.lgln').length, alt: g.getAttribute('aria-label') } : null; }), T.items.filter(it => it.type === 'lgraph').map(it => it.id));
+    let n = 0; T.items.filter(it => it.type === 'lgraph').forEach((it, i) => { const want = LG.parseAnswer(it.x, lgParts.find(q => q[0] === it.id)[1]), d = drawn[i];
+      if (!d || JSON.stringify(d.pts) !== JSON.stringify(want) || d.lines !== (want.length >= 2 ? 1 : 0) || d.alt !== LG.say(it.x, want)) fail(it.id + ': the student\'s graph drawn ' + JSON.stringify(d) + ', not ' + JSON.stringify(want)); else n++; });
+    ok(n + ' lines on a grid drawn under "Answered" as the student placed them (the key\'s text, "(x, y)" pairs, JSON, one point)');
+    /* the card is the question as drawn, still: no "Tap two points …", no Start over, and the grid takes no focus or press (27 Nov 2026) */
+    const still = await p.evaluate(ids => ids.map(id => { const h = document.querySelector('#xShow [data-host="' + id + '"]'), gg = h && h.querySelector('.lgg');
+      const shown = h ? Array.from(h.querySelectorAll('.lghow, .lgacts, .lgclr, .lgtz')).filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => e.className) : ['no card'];
+      return { id, shown, tab: gg ? gg.tabIndex : null, dis: gg ? gg.getAttribute('aria-disabled') : null }; }), T.items.filter(it => it.type === 'lgraph').map(it => it.id));
+    still.forEach(s => { if (s.shown.length || s.tab !== -1 || s.dis !== 'true') fail(s.id + ': the grid\'s card is not still: ' + JSON.stringify(s)); });
+    if (still.every(s => !s.shown.length && s.tab === -1 && s.dis === 'true')) ok(still.length + ' grids\' cards still: no "Tap two points …", no Start over, no touch zone, the grid out of the Tab order and disabled');
+  }
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
     await p.screenshot({ path: path.join(SHOTS, U.id + '-show-light.png'), fullPage: true });

@@ -20,7 +20,7 @@ module.exports = async function partP(b, url, U, dir, fail) {
   const read = () => {
     const txt = e => e.textContent.replace(/\s+/g, '').replace(/−/g, '-');
     const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return txt(d); };
-    const NL = window.Kit.NL, CG = window.Kit.CG, Un = window.Unit, LET = 'ABCDEFGH';
+    const NL = window.Kit.NL, CG = window.Kit.CG, LG = window.Kit.LG, Un = window.Unit, LET = 'ABCDEFGH';
     const forms = Array.from(document.querySelectorAll('#printview .pform:not(.pkeyform)')), keys = Array.from(document.querySelectorAll('#printview .pform.pkeyform'));
     return forms.map((f, k) => {
       const key = keys[k], meta = key.querySelector('.pmeta').textContent, seed = +(/Set (\d+)/.exec(meta) || [])[1];
@@ -33,10 +33,21 @@ module.exports = async function partP(b, url, U, dir, fail) {
         const el = parts[i], pt = w.pt, native = w.it.type === 'mc' || w.it.type === 'multi' || pt.kind === 'mc', chs = Array.from(el.querySelectorAll('.pchoices .pch'));
         if (!chs.length) { out.bad.push((i + 1) + ': not a choice'); return; }
         if (native) { if (el.querySelector('.pmc')) out.bad.push((i + 1) + ': a choice question was rebuilt'); return; }
-        if (el.querySelector('.pnl') || el.querySelector('.pcg') || el.querySelector('.pwork:not(.pwmc)')) out.bad.push((i + 1) + ': the blank it had is still there');
+        if (el.querySelector('.pnl') || el.querySelector('.pcg') || el.querySelector('.plg') || el.querySelector('.pwork:not(.pwmc)')) out.bad.push((i + 1) + ': the blank it had is still there');
         const letter = (/^\s*([A-H])\./.exec(rows[i].textContent) || [])[1], at = LET.indexOf(letter);
         if (chs.length !== 4 || at < 0 || at > 3) { out.bad.push((i + 1) + ': ' + chs.length + ' choices, key letter "' + letter + '"'); return; }
-        if (pt.kind === 'cgraph') {                         /* a circle graph to draw (15 Nov 2026): the key and three different wrong graphs, the unit's first */
+        if (pt.kind === 'lgraph') {                         /* a line to graph (27 Nov 2026): the key and three different wrong lines, the unit's first, each a line alone */
+          out.graphs++; out.lgraphs = (out.lgraphs || 0) + 1;
+          const four = LG.choices(pt, Un.choices(pt) || []), words = l => LG.choiceWords(pt, l);
+          const got = chs.map(c => { const s = c.querySelector('svg.lgsvg'); return s ? s.getAttribute('aria-label') : ''; });
+          if (!four) { out.bad.push((i + 1) + ': the kit found no four lines, yet the paper has choices'); return; }
+          if (got[at] !== words(four[0])) out.bad.push((i + 1) + ': choice ' + letter + ' is "' + got[at] + '", the key line is "' + words(four[0]) + '"');
+          if (JSON.stringify(got.filter((x, j) => j !== at).sort()) !== JSON.stringify(four.slice(1).map(words).sort())) out.bad.push((i + 1) + ': the other graphs are ' + got.join(' | '));
+          if (new Set(four.map(words)).size !== 4) out.bad.push((i + 1) + ': two of the four lines are the same line');
+          if (chs.some(c => c.querySelectorAll('svg.lgsvg .lgln').length !== 1 || c.querySelectorAll('svg.lgsvg .lgpt').length)) out.bad.push((i + 1) + ': a choice is not one line alone (a dot would mark the key)');
+          const ks = rows[i].querySelector('svg.lgsvg'), kw = rows[i].querySelector('.lgkw'); if (!ks || !kw || kw.textContent !== LG.keyWords(pt)) out.bad.push((i + 1) + ': the key row does not draw the key graph with its words');
+          const ln = (el.querySelector('.line .st') || {}).textContent || ''; if (!/^Which graph shows the line\?$/.test(ln.trim()) && !(Un.view.mcLine && ln.trim() === Un.view.mcLine(pt))) out.bad.push((i + 1) + ': the line is "' + ln.trim() + '"');
+        } else if (pt.kind === 'cgraph') {                         /* a circle graph to draw (15 Nov 2026): the key and three different wrong graphs, the unit's first */
           out.graphs++; out.cgraphs = (out.cgraphs || 0) + 1;
           const alt = g => 'Circle graph: ' + CG.listWords(g) + '.', four = CG.choices(pt, Un.choices(pt) || []), key = CG.graphOf(pt);
           const got = chs.map(c => { const s = c.querySelector('svg.cgg'); return s ? s.getAttribute('aria-label') : ''; });

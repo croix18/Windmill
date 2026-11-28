@@ -685,6 +685,52 @@ svg.cgg.cg-small{width:min(100%,14rem)}
 #printview svg.cgg{color:#000} #printview .cgkw{color:#333}
 .ptab .kv .cgkey{width:2.9in}
 @media print{ .cgctl,.cgtk,.cgrd,.cghow,.cgw .nsay{display:none!important} svg.cgg{color:#000} .cgc{outline:none!important} }
+/* ==== A line the student graphs on a coordinate grid (27 Nov 2026, lgraph.js; Croix chose "Plot on a grid") ====
+   The grid is the paper's: light grid lines (≥ 3:1 on the paper in light and in dark all the same), the axes in the pen, the
+   numbers along the left and bottom edges, the names. A tap places a point — a filled dot in the pen, 12 units across — and two
+   draw the line in the pen, 2.5 px at every size (non-scaling strokes). While the pointer is down a ghost point (turquoise with
+   the ink's edge, the one live thing) and its row and column follow the nearest intersection, and the readout pill says it, on
+   the side away from the ghost; the keyboard's cursor is a turquoise ring with the ink's edge, shown while the grid has the
+   keyboard's focus. The grid and half a square around it are the touch zone: a touch there plots and does not scroll the page;
+   a touch on the numbers or the names scrolls as usual. On paper: the grid alone, squares of 6 mm or more; the key draws the
+   line in ink with its points. */
+:root{--lgGrid:#8A94A0}
+@media screen and (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--lgGrid:#60676F} }
+@media screen{ :root[data-theme="dark"]{--lgGrid:#60676F} }
+.lgp .lgw,.lgp>.ckrow{margin-left:var(--i2)} .lgp.solo .lgw,.lgp.solo>.ckrow{margin-left:0} .xq .lgp .lgw,.xq .lgp>.ckrow{margin-left:0}
+.lgw{margin-top:8px;max-width:min(28rem,calc(68vh * var(--lgar,1)));position:relative}
+.lgg{position:relative;border-radius:10px;cursor:crosshair;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.lgg:focus{outline:none} .lgkb .lgg:focus{outline:2px solid var(--focus);outline-offset:3px}
+.lgw.locked .lgg{cursor:default}
+svg.lgsvg{display:block;width:100%;height:auto;overflow:visible;color:var(--pen)}
+svg.lgsvg .lggl{fill:none;stroke:var(--lgGrid);stroke-width:1;vector-effect:non-scaling-stroke}
+svg.lgsvg .lgax{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke}
+svg.lgsvg .lgn{font:500 13.5px var(--ui);fill:currentColor} svg.lgsvg .lgname{font:600 14px var(--ui);fill:currentColor}
+svg.lgsvg .lgln{stroke:currentColor;stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+svg.lgsvg .lgpt{fill:currentColor;stroke:var(--paper);stroke-width:1.5;vector-effect:non-scaling-stroke}
+svg.lgsvg .lgguide{fill:none;stroke:var(--hot);stroke-width:2;vector-effect:non-scaling-stroke}
+svg.lgsvg .lgring0{fill:none;stroke:var(--ink);stroke-width:5.5;vector-effect:non-scaling-stroke} svg.lgsvg .lgring{fill:none;stroke:var(--hot);stroke-width:3;vector-effect:non-scaling-stroke}
+svg.lgsvg .lggh .lgring0{fill:var(--hot);stroke-width:2} svg.lgsvg .lggh .lgring{fill:var(--hot);stroke:none}
+svg.lgsvg .lgcur{display:none} .lgkb .lgg:focus svg.lgsvg .lgcur{display:inline} svg.lgsvg .lgcur .lgguide{stroke-dasharray:4 3}
+.lgtz{position:absolute;touch-action:none} .lgw.locked .lgtz{display:none}   /* the touch zone: HTML, as Chrome honors touch-action there and not on an SVG shape */
+.lgrd{position:absolute;top:4px;left:4px;z-index:1;font:700 15px/1 var(--ui);color:var(--hotInk);background:var(--hot);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:999px;padding:6px 10px;visibility:hidden;pointer-events:none}
+.lgrd.r{left:auto;right:4px} .lgrd.on{visibility:visible}
+.lghow{margin:4px 0 0;font:13.5px/1.4 var(--ui);color:var(--mut)}
+.lgacts{display:flex;margin-top:6px} .lgclr{min-height:44px;border:1px solid var(--rule);border-radius:999px;background:transparent;color:var(--ink);font:600 14.5px/1 var(--ui);padding:8px 16px}
+.lgclr[disabled]{opacity:.45}
+.lgp>.ckrow{margin-top:10px}
+.lgtk{max-width:28rem}
+.lgkey{display:inline-block;width:min(100%,19rem);vertical-align:top} .lgkey svg.lgsvg{margin:2px 0} .lgkw{display:block;font:13px/1.3 var(--ui);color:var(--mut)}
+svg.lgsvg.lg-small{width:min(100%,14rem)}
+.key:has(.lgkey) .kv{flex:1 1 100%;min-width:0} .key .kv .lgkey,.wfin .lgkey{display:block;width:min(100%,22rem)}
+@media (max-width:480px){ .lgp .lgw,.lgp>.ckrow,.lgtk{margin-left:0} }
+.lgp.solo .nlsolo{margin-top:6px} .lgp.solo .nlsolo .st{font-weight:600}
+/* paper: the grid alone, its width set in mm on the drawing (lgraph.js paperMM); the key and the four graphs in ink, the grid light */
+.plg{margin:4px 0 8px var(--i2)} .plg svg.lgsvg{max-width:100%;color:#000}
+.plgc{display:block;max-width:2.9in} .plgc svg.lgsvg{color:#000} .pchoices.plg4 .pch{break-inside:avoid}
+#printview svg.lgsvg{color:#000} #printview svg.lgsvg .lggl{stroke:#B5B5B5} #printview .lgkw{color:#333} #printview svg.lgsvg .lgpt{stroke:#fff}
+.ptab .kv .lgkey{width:2.6in}
+@media print{ .lgacts,.lgtk,.lgrd,.lghow,.lgw .nsay{display:none!important} svg.lgsvg{color:#000} svg.lgsvg .lggl{stroke:#B5B5B5} svg.lgsvg .lgcur,svg.lgsvg .lggh{display:none} .lgg{outline:none!important} }
 /* which practice this is (7 Nov 2026, Croix: "It was the switching mechanism that confused me"): a quiet chip under the title */
 .nlp.solo .nlsolo{margin-top:6px} .nlp.solo .nlsolo .st{font-weight:600}
 .scopechip{display:inline-flex;align-items:center;font:normal 600 12.5px/1.2 var(--ui);color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:999px;padding:3px 10px;margin:4px 8px 2px 0;vertical-align:middle}
@@ -762,10 +808,14 @@ body.printing>.kcalc,body.tview>.kcalc{display:none!important}
 .keys .krow>.kgap{margin-left:8px}
 
 /* ==== several boxes in one part (15 Nov 2026): "x = ▢  y = ▢" — the boxes in a row, each with its label, then Check and Hint;
-   on a phone the boxes share one line while they fit (they wrap, never squeeze under 4.5rem), Check and Hint the row under them.
-   A box's label, box and unit never wrap apart ("after ▢ weeks" is one piece); on a phone a box with a unit (.bxu, ui.js) takes a
-   row of its own (15 Nov 2026, evening). A one-box part never carries .boxes, so nothing here touches it. */
-.ans.boxes .bxs{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 16px;flex:0 1 auto;min-width:0}
+   on a phone Check and Hint the row under them. A box's label, box and unit never wrap apart ("after ▢ weeks" is one piece). The
+   boxes keep one line while they fit (never squeezed under 4.5rem); when they do not, they wrap as even columns — every
+   label-and-box pair the same width, as many to a row as fit (27 Nov 2026, the lead's ruling; ui.js bxFit measures and sets .bxcols
+   and --bxc). A one-box part never carries .boxes, so nothing here touches it. */
+.ans.boxes .bxs{display:inline-flex;flex-wrap:nowrap;align-items:center;gap:8px 16px;flex:0 1 auto;min-width:0}
+.ans.boxes .bxs.bxcols{display:grid;grid-template-columns:repeat(var(--bxc,2),minmax(0,1fr));flex:1 1 100%;width:100%}
+.ans.boxes .bxs.bxcols .bx{min-width:0}
+.ans.boxes .bxs.bxcols .bx input[type=text]{flex:1 1 0;width:4.5rem;min-width:4.5rem;max-width:none}
 .ans.boxes .bx{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:auto}
 .ans.boxes .bx input[type=text]{flex:0 1 7.5rem;width:7.5rem;min-width:4.5rem;max-width:9rem}
 .ans.boxes .bx .pre{white-space:nowrap}
@@ -776,7 +826,6 @@ body.printing>.kcalc,body.tview>.kcalc{display:none!important}
 @media (max-width:480px){
   .ans.boxes .bxs{flex:1 1 100%}
   .ans.boxes .bx{flex:1 1 0;min-width:auto}
-  .ans.boxes .bx.bxu{flex:1 1 100%}
   .ans.boxes .bx input[type=text]{flex:1 1 0;width:4.5rem;min-width:4.5rem;max-width:none}
 }
 .pans.pboxes .pbx{display:inline-flex;align-items:baseline;gap:6px;margin-right:18px}

@@ -790,8 +790,9 @@ teacher's view and print reserving nothing.
 | `core.js` | `slot(unit, seed, slotName)`, `draw(unit, seed, slot, build, ok)`, `fnv1a`, `hint.mul/div/add/sub/sq` (one smaller step of arithmetic, never the final answer), and `Ans` (the answer normaliser: `parse`, `canon`, `form`, `equiv`) |
 | `nline.js` | the number-line graph a student builds (kind `nline`): the line, the widget, judging, paper; pure, so a unit's Node checks use it |
 | `cgraph.js` | the circle graph a student builds (kind `cgraph`, 15 Nov 2026, below): the marked circle, the widget, the edits, judging, the key, paper, the four graphs; pure, so a unit's Node checks use it |
+| `lgraph.js` | a line the student graphs on a coordinate grid (kind `lgraph`, 27 Nov 2026, below): the grid, the widget, the edits, judging, the key, paper, the four lines; exact arithmetic (BigInt rationals); pure, so a unit's Node checks use it |
 | `ui.js` | the whole page: sets, scopes, the coach card, Hint, Show me how, Try another, scoring, the clock, saved state, focus, keypad |
-| `judge.js` | the judge, one source for the page and the site (15 Nov 2026, below): a part's boxes, blank, can't read, the unit's judge, equivalent forms, what Finish makes of a part on Like the real test; `Kit.Judge({U, V, K, NL, CG})`, pure, the context passed in |
+| `judge.js` | the judge, one source for the page and the site (15 Nov 2026, below): a part's boxes, blank, can't read, the unit's judge, equivalent forms, what Finish makes of a part on Like the real test; `Kit.Judge({U, V, K, NL, CG, LG})`, pure, the context passed in (no `LG` under Node: the kit's own `lgraph.js`) |
 | `pack.js` | a part as text and back, BigInt kept exact; refuses what is not data (a function, a class's object), saying where (15 Nov 2026, below) |
 | `exam/server.js` | the site's side of a test: `read`, `grade` (n parts a call), `summary`; Node and the site's Worker, no DOM (15 Nov 2026, below) |
 | `exam/seal.js` | the lock on a test's record, both ends in one file: the site's `seal`, Tally's `open`, the code, the keys, the four-word check; Web Crypto only (16 Nov 2026, below) |
@@ -833,6 +834,7 @@ teacher's view and print reserving nothing.
 | `check/walk.js`, `check/times.js` | a walkthrough's options shuffled by the question; no × for multiplication, the kit's words and the unit's (15 Nov 2026, below). `run.py` runs both on every student page |
 | `check/boxes.js`, `check/boxes_page.js`, `check/order_page.js` | typing into a part's boxes for every page check; page.js part T (several boxes in one part) and part U (a walkthrough's order in the browser, no × on the sheet or any paper), 15 Nov 2026 |
 | `check/cgraph.js`, `check/cgraph_page.js` | answering a circle graph through the page for every page check (the keyboard, as a student without a mouse does); page.js part V (a circle graph the student builds), 15 Nov 2026 |
+| `check/lgraph.js`, `check/lgraph_page.js` | answering a line on a grid through the page for every page check (the keyboard: Home, the arrows, Space); page.js part Y (a line the student graphs), 27 Nov 2026 |
 | `check/pack.js` | every part judges the same after `unpack(pack())`, over 60 sets; not one of `run.py`'s steps (it will gate the test page) |
 | `check/exam_server.js` | the site's verdicts and score are the page's on Like the real test, 30 sets, through the page in Chromium; `read` against the page's "can't read" and preview; the CPU time of a grade call and a read |
 | `check/exam_site.js` | a stand-in for the site's test routes, in memory, on `exam/server.js`: the reference the site is built from (its routes written at its top); not for production |
@@ -855,12 +857,18 @@ teacher's view and print reserving nothing.
 ```
 id, contentVersion, legacy: [old storage prefixes, migrated once],
 title, eyebrow, h1, notes: [html],
-keypad: [{label, say, ins(kind) → text}],
+keypad: [{label, say, ins(kind) → text, kinds?, set?}],   // kinds: the box kinds a key shows for; set: true writes its text over the box's
+                                                // whole value (a Yes or No key: "yes", whatever was there; 27 Nov 2026)
 generate(seed) → {sections: [{title, items}]}
    item: {type: 'parts' | 'solo' | 'mc' | 'multi', stem, fig?, parts | part | opts+correct}
-   part: {label, kind ('mc' for a lettered multiple choice; 'nline' a number line to graph; 'cgraph' a circle graph to draw), fam, prm, …}
+   part: {label, kind ('mc' for a lettered multiple choice; 'nline' a number line to graph; 'cgraph' a circle graph to draw; 'lgraph' a
+          line to graph on a grid), fam, prm, …}
    a cgraph part: {kind: 'cgraph', circle: {step: 10}, graph: [{name, deg}, …], title?}   // 2–6 categories, each deg a positive
                                                                        // multiple of step, 360 in all (Kit.CG.check(part) says what is wrong)
+   an lgraph part: {kind: 'lgraph', grid: {x: [lo, hi], y: [lo, hi], xs, ys, xn, yn, xname, yname}, line: {m, b}, domain?: [x0, x1], title?}
+                                                                       // m and b exact strings ('-3/4', '1.5', '2'); two or more of the
+                                                                       // key's points on grid intersections inside the window (and the
+                                                                       // domain); a story's window from the origin (Kit.LG.check(part))
 key(partOrItem) → string                      // what makes two questions the same
 view: {stem(item), figure(item), line(part), pre(part), unit(part), placeholder(part), opt(x, k), why?(x, k), key(part), form?(part),
        boxes?(part), start(x, type), ex(x, ast, type), got(step), picture(x, type), pretty(text, kind)}
@@ -874,20 +882,27 @@ judge: {text(part, typed, ctx), mc(item, k), multi(item, ks, tries)} → {v: rig
 judge.nline?(part, which, graph, ctx) → html     // which: 'boundary' | 'dot' | 'arrow' — the one thing off, in the unit's words (else the kit's)
 judge.cgraph?(part, which, answer, ctx) → html   // which: 'size' | 'names' — the one thing off; answer: [{name, deg}] clockwise from 0°
                                                  // (else the kit's two lines); '' falls back to the kit's line
+judge.lgraph?(part, which, answer, ctx) → html   // which: 'points' | 'start' | 'slope' | 'domain' — the one thing off, in that order;
+                                                 // answer: [[x, y], …] the points placed, exact strings, in order (2 or 3); '' falls
+                                                 // back to the kit's line for which
 rungs?(x, type, ctx) → {notice, first, steps}   // the help ladder's three rungs, any of them (else derived)
 view.mcLine?(part) → html                      // a graph's instruction on an all-multiple-choice paper (default "Which graph shows the solution?";
-                                                // a circle graph's "Which graph shows the data?")
+                                                // a circle graph's "Which graph shows the data?"; a line on a grid's "Which graph shows the line?")
 choices?(part) → [html]                        // a typed part's wrong answers as its key would show them, the likeliest first, three
                                                 // or more: an all-multiple-choice paper (14 Nov 2026); never the answer. A cgraph part:
                                                 // wrong GRAPHS in the part's own shape ([{name, deg}] lists, each a named mistake),
-                                                // the likeliest first; the kit adds its own after them (15 Nov 2026)
+                                                // the likeliest first; the kit adds its own after them (15 Nov 2026). An lgraph part:
+                                                // wrong LINES [{m, b, domain?}] (exact strings; a choice keeps the part's domain unless
+                                                // it gives one), each a named mistake, the likeliest first; the kit adds its own (27 Nov 2026)
 solution(x, type, ctx) → [{say, ex}]          // every ex equals the answer (checked); ctx as judge's — a part (b) can keep part (a)'s
                                                 // number out of its lines until part (a) is right
 walk(x, type, ctx) → steps: {type: 'choice', ask, opts: [{label, ok, why}], then?, pic} | {type: 'num', ask, ans, hint, then?}
 readNum(text) → rational | null, numOk(step, value) → bool
 keyText(part) → what a student would type (for the checks); a part with boxes: one string per box; a cgraph part:
-                                                // Kit.CG.keyText(part.graph), e.g. cgraph:Fruit=160|Chips=90|Yogurt=70|Nuts=40
-rungs / solution / walk get type 'cgraph' for a circle graph (and 'nline' for a number line); a unit with none gets the kit's
+                                                // Kit.CG.keyText(part.graph), e.g. cgraph:Fruit=160|Chips=90|Yogurt=70|Nuts=40; an lgraph
+                                                // part: Kit.LG.keyText(part), e.g. lgraph:0,2|4,-1
+rungs / solution / walk get type 'cgraph' for a circle graph, 'lgraph' for a line on a grid (and 'nline' for a number line); a unit with
+none gets the kit's
 ```
 
 ## Making the next unit (the skill "practice-test-from-unit-test" walks through it)
@@ -1050,10 +1065,36 @@ whose paper says "Give its x and its y"). Now a unit may give a part labeled box
   shown and hidden from the reader. **On a phone** (≤ 480 px) the boxes share one line while they fit (the input
   at least 4.5rem), Check and Hint on the row under them; wider, one row with Check beside it. A box's label, box and unit never wrap
   apart ("after ▢ weeks" is one piece), at any width; on a phone a box with a unit after it (`unit`; ui.js gives its `.bx` the class
-  `bxu`) takes a row of its own — "after ▢ weeks" over "$ ▢ each" — while boxes without one ("x = ▢  y = ▢") still share a line (15 Nov
+  `bxu`) took a row of its own — "after ▢ weeks" over "$ ▢ each" — while boxes without one ("x = ▢  y = ▢") still shared a line (15 Nov
   2026, evening: A7 Unit 11's 14(a) at 390 px put "weeks" under its box, and its lettered parts' x and y boxes took two lines at
   360 px; the old "at least 8rem a box" is gone, as a phone's input is 4.5rem wide before it grows). Box k's input is `#a<id>` for the
   first and `#a<id>_<k>` after, with `data-part` and `data-box`.
+- **27 Nov 2026 — the lead's rulings, after A7 Unit 10's boxes** (Q1: `y = ▢` and `Proportional? ▢`, the second a box of its own
+  keypad kind `yn`; Q9(a): four labeled boxes, a table's values):
+  **The line.** A part's boxes keep one line while they fit; when they do not, they wrap as even columns — every label-and-box pair
+  the same width, as many to a row as fit, each label on its box's row, nothing past the screen's edge, Check on the screen. A pair
+  at its narrowest is its label, its unit and its box at its least width (4.5rem), with the gaps; `ui.js` (`bxFit`) measures each
+  row when it is drawn, when its width changes (a turn of the phone, the pager showing it) and when a label's does (its math typeset,
+  the fonts arriving), and gives a row that does not fit `.bxcols` and `--bxc`, its columns (`kit.css`: a grid of equal columns); a row
+  that fits is left exactly as drawn (the row is `nowrap` now: before, a flex wrap broke the line at the boxes' wide 7.5rem and left
+  uneven rows). The "a row each for a box with a unit" rule is gone: the columns are the rule at every width. Part T holds every
+  boxed place to it at 360, 390 and 1280 px.
+  **A key that sets.** A keypad key may say `set: true`: it writes its text over the box's whole value (a Yes key types "yes" whatever
+  the box held), where any other key goes in at the caret; part T's keypad test expects exactly the key's text for such a key.
+  **The checks' wrong answer.** No kit check assumes what a part's boxes read: "987654" in a yes-or-no box reads as nothing, so it
+  is not a try, and part B and the pager's check (part R) fell over on Unit 10's Q1. Where a check needs a wrong answer that counts
+  as a try, it types the part's key with only its first box that reads as a number changed to the key's value plus 1, written as
+  the key writes numbers (`check/boxes.js` `wrongOf`: `["-4", "no"]` → `["-3", "no"]`; no box that reads as a number, 987654 in
+  each); a part without boxes keeps 987654. No new unit interface. In `check/page.js` (parts B and D, the flows, test mode),
+  `check/pager_page.js` (part R), `check/approve_page.js`, `check/boxes_page.js` (part T, when the key reversed is not wrong),
+  `check/exam_page.js`, `check/exam_server.js`, `check/pack.js` and `check/times.js`. A unit whose part has a yes-or-no box gives it
+  its own `rungs`: the kit's Hint 1 is found by probing the judge with 987654 in every box, which such a box reads as nothing. Two
+  more checks that had assumed one box: part T's wrong pair takes the kit's "Look at:" line where the unit's own is its generic "Not
+  one of the usual slips." (the kit shows Hint 1 in its place), and page.js's two tabs allow the other tab one re-render for each box
+  typed, as each box is its own change.
+  Proved on the kit's `lgraph` fixture, whose first question is Unit 10's Q1 (Yes and No keys with `set: true`; its two boxes one
+  line at 390 and 1280 px, one column at 360) and whose table of four boxes is one line at 1280 px, two even columns at 390 and one
+  at 360.
 - **A unit that gives no boxes is exactly as before**: the same HTML, the same answers, the same locks (A7 Units 6 and 11, M7 Units
   10 and 13, student pages and teacher copies, every check passing on this kit untouched). The boxes are a view of the part, so
   giving a part boxes does not change a set's questions or its lock.
@@ -1481,3 +1522,123 @@ its size, *"8, like a practice set"*. The design and the contract: `practice/exa
   sealed unit test.
 - **A student page never changes:** `exam_lesson.js` is in `TEACHER_ONLY`; nothing a practice page is built from changed (M7
   4, 7, 8, 9, 10 and A7 3, 4, 5, 6 built with a plain `build.py` on their old stamps: the same bytes, the same as published).
+
+## 27 Nov 2026 — a line the student graphs (`lgraph.js`)
+Croix, 27 Nov 2026, 4:11 pm: *"Build the practice test"* — A7 Unit 10's, Linear Relationships. Asked how a student answers "Graph
+the line", he chose *"Plot on a grid"*: the student places points on a coordinate grid and the line is drawn through them. A part of
+kind **`lgraph`** (`lgraph.js`, on the model of `cgraph` on every surface) asks for that graph, built, not chosen. The contract is the
+unit's plan's ("The contract: part kind `lgraph`"); what it left open is said below.
+- **The authoring shape:** `{kind: 'lgraph', grid: {x: [-6, 6], y: [-6, 6], xs: 1, ys: 1, xn: 2, yn: 1, xname: 'x', yname: 'y'},
+  line: {m: '-3/4', b: '2'}, domain: [0, 8]?, title?: '…'}` — the window in the story's numbers, a grid line every `xs` (`ys`), a
+  number on every `xn`-th (`yn`-th) line **counted from the origin** (so 0 is always numbered, as the paper's figures number them),
+  the axis names; the key y = m·x + b in exact strings (an integer, a decimal or p/q); a story's `domain`, the part of the line from
+  x0 to x1. `Kit.LG.check(part)` says what is wrong ('' when nothing): the window holds the origin on grid lines, and a story's
+  window has it as its corner; m and b exact (a number that is not an integer is refused: write `'0.75'`); at least two of the
+  key's points on grid intersections inside the window (and the domain); a domain's ends in order and inside the window; 2 to 30
+  squares each way. The student's answer is the points placed, `[['0', '2'], ['4', '-1']]`, exact strings on intersections, in
+  the order placed, at most three, `[]` when nothing is placed; `keyText` is `lgraph:0,2|4,-1` — the y-intercept (or a domain's
+  first end) and the next of the key's grid points, or a domain's two ends when both are intersections. **Right** when the points
+  are distinct, all on the key's line and, for a domain, all inside it.
+- **On the screen** (`ui.js`, `kit.css`): the grid is the practice paper's (its Q8 and Q9 figures): light grid lines, the axes in
+  the pen, the numbers along the left and the bottom edges (as the figures set them, so a point on an axis never sits on a number),
+  a short axis name ("x", "y") at its axis's end and a long one ("time in hours") under the x numbers or over the y-axis. It is drawn
+  about 300 units wide and fills the column, so at 360 px a unit is about a pixel: every number at 12.5 px or more, a −6…6 grid's
+  square about 21 px, a 0…8 by 0…12 story grid's about 32 px; the squares are square; on a wide screen it is at most 28rem, and
+  no taller than about two thirds of the window. **Points:** a tap or a click snaps to the nearest intersection and places a
+  point there **on release**; while the pointer is down a ghost point (turquoise with the ink's edge, the one live thing) and its
+  row and column follow the nearest intersection, and a readout pill says it, "(2, −1)", in the top corner away from the ghost — a
+  thumb covers the point it is placing, not the row, the column or the pill. A tap on a point takes it away; a point can be dragged
+  to another intersection. The grid and half a square around it are the touch zone (`touch-action: none`: a touch there plots and
+  does not scroll), so the edge intersections are easy to reach; a touch on the numbers or the names scrolls as usual. The zone is
+  an HTML box laid over the drawing (`.lgtz`, gone once the grid is locked): Chrome honors `touch-action` on HTML and not on an SVG
+  shape, and with a shape in the drawing a finger's drag scrolled the page and lost the drag. Two points
+  draw the line across the window, or for a `domain` part only between the domain's ends; a third is the check (with three not on
+  one line, the line is drawn through the first two and the live line says which point is off it); **never a fourth**: the line
+  under the grid then says "Three points at most. Tap a point to take it away." Points are filled dots in the pen, 12 units
+  across; the line is the pen at 2.5 px whatever the size (non-scaling strokes). **Keyboard:** the grid is one Tab stop
+  (`role=application`, "coordinate grid", "Coordinate grid, question 8. Arrow keys move one grid line. Space places or takes away
+  a point."): ← → ↑ ↓ move a cursor one grid line, Home to the origin (a `domain` part: its first end's column, on the x-axis),
+  Space or Enter places or takes away a point at the cursor; Start over clears it. The cursor is a turquoise ring with the ink's
+  edge and dashed guides, shown only while the keyboard is in use on the grid (a Tab to it, an arrow, Space) — never after a tap,
+  where Chrome counts the focus a tap gives as the keyboard's and a ring would sit on the point just placed (the class `lgkb` on
+  `<html>`, so a question's own markup is the same however it was answered: the test page's reload check compares it). Two polite live lines: the state ("2 points: (0, 2) and (4, −1). The line through them is drawn.") and the cursor as it
+  moves ("(2, −1)", "(0, 2), a point"). One muted line under the grid says what to do ("Tap two points on the line. The line is
+  drawn through them."; not printed). No typing, so no keypad. **The look in the dark:** the grid lines `#60676F` on the dark
+  paper (3.2:1) and `#8A94A0` on white (3.1:1) — light beside the axes, and still ≥ 3:1 as every figure line is; nothing moves, so
+  reduced motion changes nothing.
+- **Judging** (`Kit.LG.judge(part, answer, ctx, Unit.judge.lgraph)`): not counted yet, never a try — nothing placed ("Tap a point on
+  the grid to start."), one point ("Place a second point. Two points make a line."), two the same ("Your two points are the same
+  point. …"). When wrong, the card names ONE thing, `which`, in the contract's order: `'points'` (three points not on one line),
+  `'start'` (the line misses the y-intercept, or a domain's first end when it is not at x = 0), `'slope'` (through the start, another
+  slope; a vertical line too), `'domain'` (the right line, a point outside the domain). A unit gives its own words with
+  `judge.lgraph(part, which, answer, ctx)`, else the kit's line for `which`. The kit's rungs follow the same order — the start
+  point, one move with the slope, the line — and Hint 3 ends with a check ("Check: when x is 4, y = −3/4 · 4 + 2 = −1. …"), then
+  the key's line drawn with its words. First-try scoring, the streaks, Try a similar one (a fresh grid in focus), the ladder, Show
+  me how, *Like the real test*, saving and restoring (the points), the pager's map (answered with two points): as `cgraph`.
+- **Paper:** the worksheet and every printed test form print the part's line (`view.line`; when a unit gives none, "Graph the line on
+  the grid.") over the blank grid — squares of 6 mm, more when the drawing's numbers would print under about 9 pt (`paperMM`), the
+  grid lines light grey, the axes, numbers and names black — and nothing else. The keys (the worksheet's, the make-ups', Tests A
+  and B) draw the key's line, or its domain's segment, in ink with its two points and its words ("The line through (0, 2) and
+  (4, −1)."; "The segment from (0, 12) to (8, 0)."). The teacher copy shows the key's graph under the item on screen; on a pinned
+  form the graph stays (New version changes its numbers). My results draws the student's own points and line with the live line's
+  words; the test as drawn (`exam_show.js`) draws them too, from the answer read back as points on the grid's intersections
+  (`Kit.LG.parseAnswer`: `lgraph:0,2|4,-1`, "(0, 2), (4, −1)" or JSON pairs — nothing of the text but its numbers reaches the
+  drawing); its card above is the question as drawn, still — the line under the grid and Start over hidden as a circle graph's are
+  (`exam_show.css`), the grid out of the Tab order and disabled.
+- **The all-multiple-choice paper** prints four graphs two by two under "Which graph shows the line?" (`view.mcLine` may say more):
+  the key and three wrong lines, each a line alone on the part's own window — no dots, which would mark the key — the unit's
+  (`Unit.choices(part)` → `[{m, b, domain?}]`, each a named mistake, the likeliest first) and then the kit's: the slope's sign
+  flipped; rise and run swapped (m → 1/m); b negated; then m + 1, b + 1, b − 1. A choice keeps the part's domain unless it gives its
+  own; each differs from the key and the others and shows at least a square of line on the window (b negated on a story's grid
+  shows nothing, and is passed over). The key's row draws the key with its words; its place among the four comes from the
+  question, as for every part.
+- **The test** (`exam_pool.js`, `exam_unit.js`, `exam/server.js`, `exam/build_exam.py`): the skeleton carries a part's `grid` and a
+  story's `domain` (the window the student plots on, and where the widget draws the student's own line and Home goes) and never
+  its line; the stub drops a `line` if one ever came. `exam/server.js` requires `lgraph.js`, so the site's bundle carries it; the
+  test page inlines it after `cgraph.js`; the pool proves each test with the key's points and a wrong answer (`LG.keyAns`,
+  `LG.wrongAns`).
+- **Nothing changes for a unit with no `lgraph` part** (but, by the rulings of the same evening in the boxes section above, a row of
+  boxes too wide for its line wraps as even columns, and a keypad key may say `set: true`) but the page carrying one more inlined script (`lgraph.js`, after `cgraph.js`;
+  `build.py`, `check/run.py`'s hash, `tools/practice_kit.py`'s manifest), one more custom property on `:root` (`--lgGrid`), and on a
+  teacher copy the map for `exam/server.js` naming `../lgraph.js` and two more classes hidden in the test as drawn. Proved on the
+  courses as they stood (A7 `2fac9dd`, M7 `827a71d`; this kit vendored into detached worktrees of each): `check/run.py` passes with
+  the locks unchanged on A7 Units 6 and 11 (and Unit 11's teacher copy) and M7 Units 7 (and its teacher copy), 10 and 13;
+  `check/pack.js` and `check/exam_server.js` pass on A7 Unit 11 and M7 Unit 7; and A7 Unit 11, M7 Unit 7 and M7 Unit 10, 20 sets
+  each, were built on the old kit and on this one and opened side by side in Chromium, every question on one screen — the sheet's
+  DOM (`main.sheet`), the end panel, the bar's score and the set's saved record after load, after each part was answered with its
+  key and checked, and after Finish: identical (the clock's readings and the record's times aside).
+- **Checked:** `check/page.js` part Y (`check/lgraph_page.js`, a unit with an `lgraph` part on sets 11, 4821, 12–15 or 1–300; else
+  skipped): the untouched grid (its numbers and names as `lgraph.js` lays them out, no point, Start over disabled, the line under it,
+  the live line, no text box, 44 px, nothing past 390); a tap (the ghost and the readout on the far side while down, the point on
+  release, the focus, no cursor, the saved point, the live line), a second tap and the line, a tap that takes a point away, a drag;
+  the keys (Home, → ↑ ← ↓, the cursor's words, Space places, Enter takes away, the cursor on a point); a third point on the line and
+  never a fourth; nothing placed and one point not a try; the key placed by the keys, kept by a reload, ✓ on the first try with its
+  point and locked; three points off a line, the start and the slope (and a story's domain), each judged on its own `which`, its
+  own line, one try each; Hint 3 ends on the key's line with its words; Try a similar one; a story's segment between its domain's
+  ends and Home at its first end's column (a story whose line goes on inside the window past its domain, when a set has one: only
+  there can a point be placed past the domain, and the segment's ends be told from the window's edges); the worksheet's blank grids (squares ≥ 5 mm, black ink, no controls, under each part's
+  line) and the key's lines; on a teacher copy the key's graph under the item, Tests' blank grids and their keys' lines, the
+  all-multiple-choice paper's four different lines, no dots, under its line; a touch screen at 390 and 360 (two taps and the line,
+  a touch just past the corner snapping to it, a finger dragging a point as a phone sends it — CDP touch events, so `touch-action`
+  decides — with the ghost following and the page still, a finger on the numbers scrolling the page and changing nothing, squares
+  ≥ 18 px, numbers ≥ 12.5 px, no keypad, nothing past the edge); the pager's
+  map; every stroke and word ≥ 3:1 in the dark; nothing moving. `KIT_LG_SHOTS=<folder>` saves screenshots of each state at 390 and
+  1280, light and dark, and of the paper. Every other page check that answers questions with their keys answers an `lgraph` part
+  through `check/lgraph.js` (the keyboard: Start over, Home, the arrows, Space); `check/mc_page.js` reads the four lines;
+  `check/set_page.js` the check code; `check/variety.js` counts the line's m and b, the window, the steps and a domain among a
+  version's numbers; `check/times.js` reads the kit's lines and the unit's, `check/walk.js` and `check/help.js` its steps;
+  `check/pack.js` the points round-trip exactly; `check/exam_server.js` and `check/exam_page.js` answer it (the key, a wrong
+  answer, one point, other points of the line in another order); `check/exam_show_page.js` draws the student's points from each form
+  an answer comes back in and holds the grid's card still. page.js's Move on flow accepts a graph as the next open part's field.
+- **Built against a fixture**, a unit outside the courses (A7 "Unit 90", `a7u90`, nine questions: Unit 10's Q1 — y when x is 0 and
+  also proportional?, a number box and a yes-or-no box; an `lgraph` on −6…6 with a fractional slope; a story's `lgraph` with a
+  domain, named axes and the y-axis counting by 2; a table → (a) its slope typed, (b) its line; the slope through two points; which
+  equation; and three typed questions page.js's flows need, one of them a table of four boxes) with its own check, a teacher copy
+  and a test page; it is not kept in Windmill.
+- **For a unit author** (A7 Unit 10 first): give the part its shape and `view.line` its line; `view.key` → `Kit.LG.keyHtml(part)`,
+  `keyText` → `Kit.LG.keyText(part)`, `view.pre`/`view.unit` '' for it; `judge.lgraph` your one line for each `which` you can name
+  (the slope's sign lost, rise and run swapped, the slope and the y-intercept traded, b on the x-axis, a point with x and y swapped,
+  a story's scale misread), '' for the rest; `rungs`, `solution` and `walk` for type `'lgraph'` (or none, for the kit's);
+  `choices(part)` your named wrong lines `[{m, b, domain?}]` (or `[]`, for the kit's); in your own checks, `Kit.LG.check(part)` on
+  every part, the key and the key reversed right, unfinished graphs never a try, each named mistake judged on its own `which`.
+  Under Node a unit requires `../kit/lgraph.js`; in a page it is `Kit.LG`.

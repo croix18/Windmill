@@ -17,13 +17,13 @@
    Usage (from page.js): await require('./pager_page.js')(newContext, url, U, dir, fail) — newContext without the switch. */
 'use strict';
 const path = require('path');
-const NLK = require('../nline.js'), CGF = require('./cgraph.js');
+const NLK = require('../nline.js'), CGF = require('./cgraph.js'), LGF = require('./lgraph.js'), { wrongOf } = require('./boxes.js');   /* wrongOf: a wrong answer that counts as a try, boxes or not (27 Nov 2026) */
 module.exports = async function (newContext, url, U, dir, fail) {
   const teacher = /^teacher$/.test(path.basename(dir)), F = m => fail('R. pager: ' + m);
   const byQ = seed => { const g = U.generate(seed), out = {}; let qn = 0;
     g.sections.forEach(sec => sec.items.forEach(it => { qn++; const a = out[qn] = [];
-      if (it.type === 'parts') it.parts.forEach(p => a.push({ id: qn + p.label, kind: p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : 'text', x: p }));
-      else if (it.type === 'solo') a.push({ id: String(qn), kind: it.part.kind === 'nline' ? 'nline' : it.part.kind === 'cgraph' ? 'cgraph' : 'text', x: it.part });
+      if (it.type === 'parts') it.parts.forEach(p => a.push({ id: qn + p.label, kind: p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : p.kind === 'lgraph' ? 'lgraph' : 'text', x: p }));
+      else if (it.type === 'solo') a.push({ id: String(qn), kind: it.part.kind === 'nline' ? 'nline' : it.part.kind === 'cgraph' ? 'cgraph' : it.part.kind === 'lgraph' ? 'lgraph' : 'text', x: it.part });
       else a.push({ id: String(qn), kind: it.type === 'multi' ? 'multi' : 'mc', x: it }); }));
     return out; };
   async function answer(p, it) {
@@ -32,6 +32,7 @@ module.exports = async function (newContext, url, U, dir, fail) {
       if (g.closed != null) await p.click('[data-nl="' + it.id + '"][data-nld="' + (g.closed ? 'closed' : 'open') + '"]');
       if (g.dir) await p.click('[data-nl="' + it.id + '"][data-nla="' + g.dir + '"]'); return; }
     if (it.kind === 'cgraph') return CGF.fill(p, it.id, it.x);
+    if (it.kind === 'lgraph') return LGF.fill(p, it.id, it.x);
     if (it.kind === 'text') return p.fill('#a' + it.id, U.keyText(it.x));
     for (const k of (it.kind === 'mc' ? [it.x.correct] : it.x.correct)) await p.evaluate(([q, k]) => document.querySelector('input[name="q' + q + '"][value="' + k + '"]').click(), [it.id, k]);
   }
@@ -99,7 +100,7 @@ module.exports = async function (newContext, url, U, dir, fail) {
   await tap(p, '#pgNext'); await p.waitForTimeout(250); L = await look(p); if (L.shown.join() !== '3' || !L.inCard) F('Next after a right question 2: question ' + L.shown.join() + ', focus ' + (L.inCard ? 'in it' : 'not in it'));
   /* Next after a miss does what Move on did: the next question, the focus in it — the only way forward on screen */
   const solo = Object.keys(Q).map(Number).find(k => k >= 3 && k < N && Q[k].length === 1 && Q[k][0].kind === 'text');
-  if (solo) { await tap(p, '#pgGrid [data-pgi="' + (solo - 1) + '"]'); await p.fill('#a' + Q[solo][0].id, '987654'); await check(p, Q[solo][0].id); await p.waitForTimeout(60);
+  if (solo) { await tap(p, '#pgGrid [data-pgi="' + (solo - 1) + '"]'); await p.fill('#a' + Q[solo][0].id, wrongOf(U, Q[solo][0].x)); await check(p, Q[solo][0].id); await p.waitForTimeout(60);
     fw = await fwd(); if (fw.join() !== 'pgNext') F('after a miss the ways forward on screen are: ' + fw.join(' | '));
     await tap(p, '#pgNext'); await p.waitForTimeout(250); L = await look(p); if (L.shown.join() !== String(solo + 1) || !L.inCard) F('Next after a miss on question ' + solo + ': question ' + L.shown.join()); }
 
@@ -127,7 +128,7 @@ module.exports = async function (newContext, url, U, dir, fail) {
   /* Like the real test: nothing marked before Finish; then Not right and Blank */
   await fresh(p, '#set-12'); await tap(p, '.mode [data-mode="test"]'); await begin(p);
   { const Q3 = byQ(12), first = Q3[1][0];
-    if (first.kind === 'text') await p.fill('#a' + first.id, '987654'); else await answer(p, first);
+    if (first.kind === 'text') await p.fill('#a' + first.id, wrongOf(U, first.x)); else await answer(p, first);   /* a part with boxes: every box read (987654 in a yes-or-no box reads as nothing, and Next waits on it) */
     await tap(p, '#pgNext'); await tap(p, '#pgPrev');
     L = await look(p); if (L.fbs || L.chip) F('Like the real test said something before Finish: ' + L.fbs + ' feedback card(s)');
     await finish(p); L = await look(p);

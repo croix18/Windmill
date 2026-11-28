@@ -23,7 +23,7 @@ if (process.argv[2] === '--cold') {
 
 const dir = path.resolve(process.argv[2] || '.'), SETS = +process.argv[3] || 30;
 const U = require(path.join(dir, 'unit.js'));
-const NLK = require(path.join(KIT, 'nline.js')), CGF = require('./cgraph.js'), CG = CGF.CG;
+const NLK = require(path.join(KIT, 'nline.js')), CGF = require('./cgraph.js'), CG = CGF.CG, LGF = require('./lgraph.js'), LG = LGF.LG, { wrongKey } = require('./boxes.js');
 const boxesOf = p => { try { const b = U.view && U.view.boxes ? U.view.boxes(p) : null; return Array.isArray(b) && b.length >= 2 ? b : null; } catch (e) { return null; } };
 if (!fs.existsSync(path.join(dir, 'preview.html'))) { console.error('exam_server: build the page first (python3 kit/build.py . --force)'); process.exit(1); }
 const server = http.createServer((q, r) => { if (/^\/api\//.test(q.url)) { r.writeHead(200, { 'Content-Type': 'application/json' }); return r.end('{"edits":[],"custom":[],"v":""}'); }
@@ -53,13 +53,15 @@ async function answer(p, it, vr) {
   const x = it.x;
   if (it.type === 'text') {
     const B = boxesOf(x), k = U.keyText(x), one = f => B ? (Array.isArray(k) ? k : [k]).map(f) : f(k);
-    await p.fill('#a' + it.id, vr === 'key' ? one(String) : vr === 'wrong' ? one(() => '987654') : vr === 'equiv' ? one(eqForm) : one(() => '((3'));
+    await p.fill('#a' + it.id, vr === 'key' ? one(String) : vr === 'wrong' ? (B ? wrongKey(Array.isArray(k) ? k : [k]) : '987654') : vr === 'equiv' ? one(eqForm) : one(() => '((3'));   /* a part with boxes: its first number box plus 1 (27 Nov 2026) */
     return p.evaluate(id => { const e = document.getElementById('a' + id); (e && e.hasAttribute('data-part') ? Array.from(document.querySelectorAll('[data-part="' + id + '"]')) : e ? [e] : []).forEach(b => b.dispatchEvent(new Event('change', { bubbles: true }))); }, it.id);
   }
   if (it.type === 'nline') { const g = NLK.graphOf(x), Sp = NLK.spec(x), i = NLK.idx(Sp, g.c);
     return vr === 'wrong' ? nlFill(p, it.id, x, { c: NLK.kstr(NLK.val(Sp, i < Sp.n ? i + 1 : i - 1)), closed: g.closed, dir: g.dir }) : nlFill(p, it.id, x, g, vr === 'unread'); }
   if (it.type === 'cgraph') { const k = CG.graphOf(x);
     return CGF.fill(p, it.id, x, vr === 'wrong' ? CGF.wrong(x) : vr === 'unread' ? k.map(s => ({ name: null, deg: s.deg })) : vr === 'equiv' ? k.slice().reverse() : k); }
+  if (it.type === 'lgraph') { const k = LG.keyAns(x), all = LG.keyGrid(x).map(q => [LG.kstr(q.x), LG.kstr(q.y)]);   /* a line on a grid (27 Nov 2026): the key's points, the second a row off, one point, or other points of the line in another order */
+    return LGF.fill(p, it.id, x, vr === 'wrong' ? LGF.wrong(x) : vr === 'unread' ? k.slice(0, 1) : vr === 'equiv' ? (all.length >= 3 ? [all[all.length - 1], all[0], all[1]] : k.slice().reverse()) : k); }
   const n = (x.opts || x.choices || []).length || 4, C = it.type === 'multi' ? x.correct : [x.correct], bad = [];
   for (let k = 0; k < n; k++) if (C.indexOf(k) < 0) bad.push(k);
   for (const k of (vr === 'key' || vr === 'equiv' ? C : [bad[0] != null ? bad[0] : 0])) await p.evaluate(([q, k]) => { const e = document.querySelector('input[name="q' + q + '"][value="' + k + '"]'); if (e) e.click(); }, [it.id, k]);

@@ -2,22 +2,50 @@
    (view.boxes(part) gives two or more over sets 1–300; else skipped). On the student page and the teacher copy:
    - the boxes: one input per box (#a<id>, #a<id>_1 …), each with its label shown and its own name for a screen reader ("Answer to
      question 12, x"), the group named; Tab goes box → box → Check → Hint;
-   - the boxes on one line at 360, 390 and 1280 px (they fit there), nothing past the screen's edge;
+   - the boxes at 360, 390 and 1280 px on one line while they fit (each pair at its narrowest: its label, its unit, its box at its
+     least width, the gaps), else as even columns — every pair the same width, as many to a row as fit (27 Nov 2026, the lead's
+     ruling); nothing past the screen's edge;
    - EVERY part with boxes in the unit (each boxed place of the test, from as many sets as it takes), at 360, 390 and 1280 px: each
-     box's label and unit on its box's row, the Check button on the screen, nothing past the screen's edge; boxes without a unit
-     ("x = ▢  y = ▢") on one line; on a phone (≤ 480 px) boxes with a unit ("after ▢ weeks") a row each (15 Nov 2026, evening);
+     box's label and unit on its box's row, the Check button on the screen, nothing past the screen's edge, and that one line or
+     those even columns;
    - a box left empty is not a try ("Not counted yet", "Fill in every box"); Enter in a box with the next one empty goes to it;
    - the key, one string per box: ✓ Correct on the first try and the point; the saved answer is one string per box, the boxes
      locked; after a reload every box holds its own string;
-   - a wrong pair (the key's boxes the other way round, else 987654 in each): ✗ Not yet with the coach's words, one try; the help
+   - a wrong pair (the key's boxes the other way round when the unit calls that wrong, else the key with its first number box plus 1,
+     check/boxes.js wrongKey — 27 Nov 2026): ✗ Not yet with the coach's words, one try; the help
      ladder's worked solution; "Try a similar one" with its own boxes, ✓ with its key;
    - Like the real test: one box filled at Finish is a miss that says "Fill in every box"; both filled and right, right at Finish;
    - print: the worksheet has a blank per box with its label; the key's row is the unit's key; My results shows each box;
-   - on a touch screen the keypad comes to the box being typed in and a key goes in at its caret;
+   - on a touch screen the keypad comes to the box being typed in and a key goes in at its caret (the key's own text: a Yes key
+     types "yes", 27 Nov 2026);
    - one question at a time (the pager, as students have it): the map says "answered" only when every box is filled. */
 'use strict';
 const path = require('path');
-const { boxesOf, boxSel } = require('./boxes.js');
+const { boxesOf, boxSel, wrongKey } = require('./boxes.js');
+/* the boxes' line (27 Nov 2026): measured in the page — the row's width, the gap, each pair's narrowest width and where it is drawn */
+const LAY = ([id]) => { const e0 = document.getElementById('a' + id), a = e0 && e0.closest('.ans.boxes'), r = a && a.querySelector('.bxs'); if (!a || !r) return null;
+  const cs = getComputedStyle(a), A = a.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), gap = parseFloat(getComputedStyle(r).columnGap) || 0;
+  return { A, gap, pairs: Array.from(r.children).filter(e => e.classList.contains('bx')).map(bx => { const g = parseFloat(getComputedStyle(bx).columnGap) || 0; let w = 0, k = 0;
+    Array.from(bx.children).forEach(c => { if (c.classList.contains('pv')) return; k++; w += c.tagName === 'INPUT' ? parseFloat(getComputedStyle(c).minWidth) || 0 : c.getBoundingClientRect().width; });
+    const b = bx.getBoundingClientRect(); return { nat: w + g * Math.max(0, k - 1), t: b.top, l: b.left, w: b.width }; }) }; };
+/* a page settles after its width changes or it loads: the resize, a label's math typeset, and the boxes' fit that follows each
+   (ui.js bxFit, on the next frame) — waited for until every row's fit and its labels' widths hold still over two frames (a second
+   at most) */
+const settle = pg => pg.evaluate(() => new Promise(done => {
+  const sig = () => Array.from(document.querySelectorAll('.ans.boxes .bxs')).map(r => r.className + '|' + (r.getAttribute('style') || '') + '|' + Array.from(r.querySelectorAll('.pre, .unit')).map(e => Math.round(e.getBoundingClientRect().width)).join(',')).join(';');
+  const t0 = Date.now(); let last = sig();
+  const step = () => requestAnimationFrame(() => requestAnimationFrame(() => { const now = sig(); if (now === last || Date.now() - t0 > 1000) done(); else { last = now; step(); } }));
+  step(); }));
+/* … and held to the rule: one line while the pairs fit at their narrowest; else even columns, as many to a row as fit ('' when right) */
+const lineRule = L => { if (!L || !L.pairs.length) return 'no row of boxes';
+  const P = L.pairs, n = P.length, one = P.reduce((t, x) => t + x.nat, 0) + L.gap * (n - 1), wide = Math.max.apply(null, P.map(x => x.nat)), rows = [];
+  P.forEach(x => { const r = rows.find(r => Math.abs(r.t - x.t) <= 3); if (r) r.n++; else rows.push({ t: x.t, n: 1 }); });
+  if (one <= L.A + 0.5) return rows.length === 1 ? '' : 'the boxes fit on one line (' + Math.round(one) + ' of ' + Math.round(L.A) + ' px) but take ' + rows.length + ' rows';
+  const cols = Math.max(1, Math.min(n - 1, Math.floor((L.A + L.gap + 0.5) / (wide + L.gap))));
+  if (rows[0].n !== cols) return 'the boxes do not fit on one line (' + Math.round(one) + ' of ' + Math.round(L.A) + ' px) and the first row holds ' + rows[0].n + ', not the ' + cols + ' that fit';
+  if (P.some(x => Math.abs(x.w - P[0].w) > 1.5)) return 'the boxes wrap, but not as even columns (pairs ' + P.map(x => Math.round(x.w)).join(', ') + ' px wide)';
+  if (P.some((x, k) => Math.abs(x.l - P[k % cols].l) > 1.5)) return 'the boxes wrap, but not in columns (lefts ' + P.map(x => Math.round(x.l)).join(', ') + ')';
+  return ''; };
 module.exports = async function partT(b, rawContext, url, U, dir, fail) {
   const F = m => fail('T. several boxes: ' + m), teacher = /^teacher$/.test(path.basename(dir));
   /* the first set (from 4821, then 1–300) with a part that has boxes */
@@ -65,13 +93,14 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
     for (let k = 0; k < n + 1; k++) { await p.keyboard.press('Tab'); order.push(await p.evaluate(() => { const a = document.activeElement; return a ? (a.id || (a.dataset && (a.dataset.check ? 'check' : a.dataset.rung ? 'hint' : '')) || a.tagName) : ''; })); }
     const want = B.slice(1).map((x, k) => boxSel(id, k + 1).slice(1)).concat(['check', 'hint']);
     if (order.join(',') !== want.join(',')) F('Tab from the first box goes ' + order.join(' → ') + ', not ' + want.join(' → ')); }
-  /* one line where they fit, at three widths (boxes with a unit take a row each on a phone: measured below, with every boxed part) */
-  const withUnit = B.some(x => x.unit);
-  for (const w of (withUnit ? [1280] : [360, 390, 1280])) {
-    await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(60);
+  /* one line while they fit, else even columns, at three widths (and below, every boxed part) */
+  const lines = [];
+  for (const w of [360, 390, 1280]) {
+    await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(80); await settle(p);
     const r = await p.evaluate(([id, n]) => { const tops = [], rights = []; for (let k = 0; k < n; k++) { const e = document.getElementById('a' + id + (k ? '_' + k : '')), b = e.getBoundingClientRect(); tops.push(Math.round(b.top)); rights.push(b.right); }
       return { tops, right: Math.max.apply(null, rights), vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth, wd: Math.round(document.getElementById('a' + id).getBoundingClientRect().width) }; }, [id, n]);
-    if (Math.max.apply(null, r.tops) - Math.min.apply(null, r.tops) > 3) F('at ' + w + ' px the boxes are not on one line (tops ' + r.tops.join(', ') + ')');
+    const L = await p.evaluate(LAY, [id]), e = lineRule(L); if (e) F('at ' + w + ' px ' + e);
+    lines.push(w + ': ' + (new Set(r.tops).size <= 1 || Math.max.apply(null, r.tops) - Math.min.apply(null, r.tops) <= 3 ? 'one line' : 'columns'));
     if (r.right > r.vw + 0.5 || r.sw > r.vw + 1) F('at ' + w + ' px a box goes past the screen (' + Math.round(r.right) + ' of ' + r.vw + ')');
     if (r.wd < 44) F('at ' + w + ' px a box is ' + r.wd + ' px wide');
   }
@@ -87,11 +116,11 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
         const ps = it.type === 'parts' ? it.parts.map(q => ({ q, id: qn + q.label, pl: si + '.' + ii + '.' + q.label })) : it.type === 'solo' ? [{ q: it.part, id: String(qn), pl: si + '.' + ii }] : [];
         ps.forEach(({ q, id, pl }) => { const bx = boxesOf(U, q); if (!bx) return; pl += '|' + bx.map(x => (x.pre || '') + '▢' + (x.unit || '')).join(' '); if (places[pl]) return; places[pl] = 1; (bySeed[seed] = bySeed[seed] || []).push({ id, n: bx.length, unit: bx.map(x => !!x.unit) }); }); })); };
     scan(4821); for (let s = 1; s <= 300; s++) scan(s);
-    let nMeas = 0;
+    let nMeas = 0, nCols = 0;
     for (const seed of Object.keys(bySeed)) {
       await fresh(p, +seed);
       for (const w of [360, 390, 1280]) {
-        await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(60);
+        await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(60); await settle(p);
         for (const P of bySeed[seed]) {
           const r = await p.evaluate(([id, n]) => { const vw = document.documentElement.clientWidth, out = { vw, sw: document.documentElement.scrollWidth, boxes: [] };
             const R = e => { if (!e) return null; const b = e.getBoundingClientRect(); return b.width || b.height ? { t: b.top, b: b.bottom, l: b.left, r: b.right, m: (b.top + b.bottom) / 2 } : null; };
@@ -106,14 +135,12 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
             [x.inp, x.pre, x.unit].forEach(y => { if (y && (y.r > r.vw + 0.5 || y.l < -0.5)) F(at + 'box ' + (k + 1) + ' goes past the screen\'s edge (' + Math.round(y.r) + ' of ' + r.vw + ')'); }); });
           if (!r.chk || r.chk.r > r.vw + 0.5 || r.chk.l < -0.5) F(at + 'the Check button is off the screen');
           if (r.sw > r.vw + 1) F(at + 'the page scrolls sideways (' + r.sw + ' of ' + r.vw + ')');
-          const tops = r.boxes.map(x => Math.round(x.inp.t)), units = P.unit.some(Boolean);
-          if (!units && Math.max.apply(null, tops) - Math.min.apply(null, tops) > 3) F(at + 'boxes without a unit are not on one line (tops ' + tops.join(', ') + ')');
-          if (units && w <= 480) for (let k = 1; k < tops.length; k++) if (r.boxes[k].inp.t < r.boxes[k - 1].inp.b - 2) F(at + 'boxes with a unit share a row on a phone (tops ' + tops.join(', ') + ')');
+          { const e = lineRule(await p.evaluate(LAY, [P.id])); if (e) F(at + e); else if (r.boxes.some((x, k) => k && Math.abs(x.inp.t - r.boxes[0].inp.t) > 3)) nCols++; }
         }
       }
     }
     await p.setViewportSize({ width: 390, height: 844 }); await fresh(p, T.seed);
-    T.every = Object.keys(places).length + ' boxed places, ' + nMeas + ' measured'; }
+    T.every = Object.keys(places).length + ' boxed places, ' + nMeas + ' measured, ' + nCols + ' of them in even columns'; T.lines = lines.join(', '); }
 
   /* a box left empty is not a try; Enter goes on to the empty box */
   await fillBoxes(p, id, [key[0]].concat(Array(n - 1).fill(''))); await check(p, id); await p.waitForTimeout(60);
@@ -122,14 +149,16 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
   await p.focus(boxSel(id, 0)); await p.press(boxSel(id, 0), 'Enter'); await p.waitForTimeout(40);
   { const a = await p.evaluate(() => document.activeElement && document.activeElement.id); if (a !== boxSel(id, 1).slice(1)) F('Enter in the first box with the next one empty went to ' + a); }
 
-  /* a wrong answer: the key's boxes the other way round (a named mistake on most units), else 987654 in each */
-  const rev = key.slice().reverse(), wrong = JSON.stringify(rev) !== JSON.stringify(key) && U.judge.text(T.x, rev, { aShown: true, mode: 'practice' }).v === 'wrong' ? rev : key.map(() => '987654');
+  /* a wrong answer: the key's boxes the other way round (a named mistake on most units), else the key with its first box that reads
+     as a number plus 1 (never 987654 in each: a yes-or-no box reads that as nothing — A7 Unit 10's Q1, 27 Nov 2026) */
+  const rev = key.slice().reverse(), wrong = JSON.stringify(rev) !== JSON.stringify(key) && U.judge.text(T.x, rev, { aShown: true, mode: 'practice' }).v === 'wrong' ? rev : wrongKey(key);
   await fillBoxes(p, id, wrong); await p.press(boxSel(id, n - 1), 'Enter'); await p.waitForTimeout(60);
   { const c = await card(p, id), S = await st(p); if (!/^✗ Not yet \S/.test(c)) F('a wrong pair ' + JSON.stringify(wrong) + ': the card says "' + c.slice(0, 90) + '"');
     if (!S || !S.res[id] || S.res[id].tries !== 1) F('a wrong pair is not one try: ' + JSON.stringify(S && S.res[id]));
     if (!S || JSON.stringify(S.ans[id]) !== JSON.stringify(wrong)) F('the saved answer is ' + JSON.stringify(S && S.ans[id]) + ', not one string per box');
     const own = U.judge.text(T.x, wrong, { aShown: true, mode: 'practice' }); const w0 = ((own.what || [])[0] || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
-    if (w0 && c.indexOf(w0.slice(0, 20)) < 0) F('the card does not carry the coach\'s words for it ("' + w0 + '")'); }
+    const gen = /^Not one of the usual slips\./.test(w0);   /* the units' generic line: the kit shows "Look at:" and Hint 1 in its place (ui.js, item 2) */
+    if (w0 && c.indexOf(w0.slice(0, 20)) < 0 && !(gen && /Look at:/.test(c))) F('the card does not carry the coach\'s words for it ("' + w0 + '")'); }
   for (let k = 1; k <= 3; k++) await p.evaluate(([i, k]) => { const x = document.querySelector('[data-rung="' + i + '"][data-to="' + k + '"]'); if (x) x.click(); }, [id, k]);
   if (!(await p.$('#st' + id + ' ol.sol li'))) F('the help ladder has no worked solution after a wrong pair');
   await p.click('[data-another="' + id + '"]'); await p.waitForTimeout(80);
@@ -180,7 +209,9 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
     const ks = await t.evaluate(() => { const k = document.querySelector('.keys'); return k && !k.hidden ? Array.from(k.querySelectorAll('button:not([hidden])')).map(b => b.dataset.k) : []; });
     if (ks.length) { const lab = ks[0]; await put(t, boxSel(id, n - 1), '5'); await t.evaluate(i => { const e = document.getElementById(i); e.focus(); e.setSelectionRange(0, 0); }, boxSel(id, n - 1).slice(1));
       await t.click('.keys button[data-k="' + lab + '"]'); const v = await t.$eval(boxSel(id, n - 1), e => e.value), v0 = await t.$eval(boxSel(id, 0), e => e.value);
-      if (v.length !== 2 || v0 !== '') F('the keypad key "' + lab + '" in the last box gave "' + v + '" there and "' + v0 + '" in the first'); }
+      const kd = (U.keypad || []).find(k => k.label === lab), ins = kd && kd.tpl ? '()/()' : kd && kd.ins ? String(kd.ins(B[n - 1].kind)) : lab;   /* what the page puts in (ui.js): a key's ins(kind), else its label */
+      const want = kd && kd.set ? ins : ins + '5';   /* a key that says set: true writes its text over the whole box (27 Nov 2026) */
+      if (v !== want || v0 !== '') F('the keypad key "' + lab + '" in the last box gave "' + v + '" there, not "' + want + '", and "' + v0 + '" in the first'); }
     await tc.close(); }
 
   /* one question at a time: answered only when every box is filled */
@@ -193,7 +224,7 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
        a part this check cannot type (a choice, a graph to build) only the "not answered" half is held */
     let all = true;
     for (const o of T.others) { const kt = U.keyText(o.p), bo = boxesOf(U, o.p);
-      if (o.p.kind === 'mc' || o.p.kind === 'nline' || o.p.kind === 'cgraph' || kt == null || (bo && !Array.isArray(kt))) { all = false; continue; }
+      if (o.p.kind === 'mc' || o.p.kind === 'nline' || o.p.kind === 'cgraph' || o.p.kind === 'lgraph' || kt == null || (bo && !Array.isArray(kt))) { all = false; continue; }
       if (bo) { for (let k = 0; k < bo.length; k++) await put(q, boxSel(o.id, k), kt[k]); } else await put(q, boxSel(o.id, 0), kt); }
     await put(q, boxSel(id, 0), key[0]); await q.waitForTimeout(80); const a1 = await lab();
     for (let k = 1; k < n; k++) await put(q, boxSel(id, k), key[k]); await q.waitForTimeout(80); const a2 = await lab();
@@ -201,5 +232,5 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
     await pc.close(); }
   if (errs.length) F('page errors: ' + errs.slice(0, 3).join(' | '));
   await ctx.close();
-  console.log('T. several boxes: ' + (teacher ? 'teacher copy, ' : '') + 'U' + (T.qn) + ' (set ' + T.seed + ', ' + n + ' boxes: ' + B.map(x => x.say || '').join(', ') + ') — names, Tab order, one line at 360/390/1280, every boxed part at 360/390/1280 (' + T.every + '), a box left empty, Enter, a wrong pair, the ladder, a similar one, the key, saved and restored, print, Like the real test, the keypad, the pager');
+  console.log('T. several boxes: ' + (teacher ? 'teacher copy, ' : '') + 'U' + (T.qn) + ' (set ' + T.seed + ', ' + n + ' boxes: ' + B.map(x => x.say || '').join(', ') + ') — names, Tab order, the line at 360/390/1280 (' + T.lines + '; one line while they fit, else even columns), every boxed part at 360/390/1280 (' + T.every + '), a box left empty, Enter, a wrong pair, the ladder, a similar one, the key, saved and restored, print, Like the real test, the keypad, the pager');
 };

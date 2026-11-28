@@ -8,7 +8,7 @@ and writes, in the unit folder:
   <file>      the artifact body (the claude.ai publisher adds the document skeleton)
   preview.html and <download>   the same page as a complete document (doctype, lang, charset): for Google Sites,
               Netlify Drop, or opening locally.
-Order: kit/core.js, kit/nline.js and kit/cgraph.js (the graphs a student builds), kit/judge.js (the judge, 15 Nov 2026), kit/bilingual.js, kit/explain.js (the help's terms and pictures, 14 Nov 2026), kit/lang/<second>.js (if any), the unit's scripts (their last one sets window.Unit; a teacher copy's
+Order: kit/core.js, kit/nline.js, kit/cgraph.js and kit/lgraph.js (the graphs a student builds; lgraph.js 27 Nov 2026), kit/judge.js (the judge, 15 Nov 2026), kit/bilingual.js, kit/explain.js (the help's terms and pictures, 14 Nov 2026), kit/lang/<second>.js (if any), the unit's scripts (their last one sets window.Unit; a teacher copy's
 end with test.js and kit/teacher.js), the lesson bank and kit/bank.js (if any), kit/approvals.js (the disapproved questions, from the
 site, 8 Nov 2026), kit/pager.js (one question at a time, 14 Nov 2026; with kit/pager.css after kit.css), kit/ui.js, kit/calc.js (the calculators, 8 Nov 2026), kit/scratch.js (scratch paper, 15 Nov 2026; loaded before kit/ui.js, with kit/scratch.css after kit/explain.css). A teacher copy also gets kit/teacher.css (its bar, Approve questions, Tests A and B). Refuses to build when the unit's
 checks have not passed since its sources last changed (run its check script; it writes CHECKED with the source hash)."""
@@ -21,7 +21,7 @@ cfg = json.load(open(os.path.join(UD, "unit.json"), encoding="utf-8"))
 rk = lambda f: open(os.path.join(KIT, f), encoding="utf-8").read()
 ru = lambda f: open(os.path.join(UD, f), encoding="utf-8").read()
 
-KITFILES = ["core.js", "nline.js", "cgraph.js", "judge.js", "bilingual.js", "ui.js", "tex.js", "kit.css", "vendor/katex/katex.min.js", "vendor/katex/katex.min.css", "bank.js", "approvals.js", "teacher.css", "calc.js", "keyset.js", "pager.js", "pager.css", "explain.js", "explain.css", "scratch.js", "scratch.css", "exam_pool.js", "pack.js", "exam/server.js", "exam_link.js"] + (["lang/" + cfg["second"] + ".js"] if cfg.get("second") else [])
+KITFILES = ["core.js", "nline.js", "cgraph.js", "lgraph.js", "judge.js", "bilingual.js", "ui.js", "tex.js", "kit.css", "vendor/katex/katex.min.js", "vendor/katex/katex.min.css", "bank.js", "approvals.js", "teacher.css", "calc.js", "keyset.js", "pager.js", "pager.css", "explain.js", "explain.css", "scratch.js", "scratch.css", "exam_pool.js", "pack.js", "exam/server.js", "exam_link.js"] + (["lang/" + cfg["second"] + ".js"] if cfg.get("second") else [])
 # a teacher copy (its scripts end with kit/teacher.js): the teacher's own styles too — a student page never carries them
 TEACHER = any(s.replace("\\", "/").endswith("kit/teacher.js") for s in cfg["scripts"])
 # the test as drawn (16 Nov 2026; kit/exam_show.js, exam_show.css): a teacher copy only, and hashed for a teacher copy only, so a
@@ -122,7 +122,7 @@ def kit_version():
     f = os.path.join(KIT, "KIT.sha256")
     return hashlib.sha256(open(f, "rb").read()).hexdigest()[:12] if os.path.exists(f) else ""
 def exam_pool_scripts():
-    req = "var module={exports:{}},Kit=window.Kit,R={'../core.js':Kit,'../nline.js':Kit.NL,'../cgraph.js':Kit.CG,'../judge.js':{Judge:Kit.Judge}};var require=function(p){if(!(p in R))throw new Error('exam/server.js: '+p);return R[p];};"
+    req = "var module={exports:{}},Kit=window.Kit,R={'../core.js':Kit,'../nline.js':Kit.NL,'../cgraph.js':Kit.CG,'../lgraph.js':Kit.LG,'../judge.js':{Judge:Kit.Judge}};var require=function(p){if(!(p in R))throw new Error('exam/server.js: '+p);return R[p];};"
     return (f"<script>window.KIT_V={json.dumps(kit_version())};</script>\n<script>{rk('pack.js')}</script>\n"
             f"<script>(function(){{{req}\n{rk('exam/server.js')}\nKit.ExamServer=module.exports;}})();</script>\n<script>{rk('exam_pool.js')}</script>\n<script>{rk('exam_lesson.js')}</script>\n")
 if "--force" not in sys.argv:
@@ -163,6 +163,7 @@ body = f"""<title>{esc(cfg['title'])}</title><script>{THEME_JS}</script>
 {SHOW_JS}<script>{rk('core.js')}</script>
 <script>{rk('nline.js')}</script>
 <script>{rk('cgraph.js')}</script>
+<script>{rk('lgraph.js')}</script>
 <script>{rk('judge.js')}</script>
 <script>{rk('bilingual.js')}</script>
 <script>{rk('explain.js')}</script>

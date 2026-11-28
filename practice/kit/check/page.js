@@ -4,7 +4,7 @@
       Show me how, Try another, a right answer (Next) and Close; Show this step after two misses; Finish marks typed but
       unchecked answers; results buttons practise in "Check as I go"; test mode says only "can't read this yet";
       tap targets; the keypad is not a tab stop; a bad link does not open another set; no page errors.
-   C–V: see each part below (T, several boxes in one part; U, a walkthrough's order and no × — 15 Nov 2026; V, a circle graph the student builds, check/cgraph_page.js; W, scratch paper, check/scratch_page.js). A–Q see every question on one screen (the checks' switch, window.KIT_PAGER_OFF); R checks the
+   C–Y: see each part below (T, several boxes in one part; U, a walkthrough's order and no × — 15 Nov 2026; V, a circle graph the student builds, check/cgraph_page.js; W, scratch paper, check/scratch_page.js; Y, a line the student graphs on a grid, check/lgraph_page.js, 27 Nov 2026). A–Q see every question on one screen (the checks' switch, window.KIT_PAGER_OFF); R checks the
    pager — one question at a time, as on the FAST (pager.js, 14 Nov 2026) — as students have it (check/pager_page.js). */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -20,8 +20,8 @@ const fails = []; const fail = m => { fails.push(m); };
 function itemsOf(seed) {
   const g = U.generate(seed), out = []; let qn = 0;
   g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++;
-    if (it.type === 'parts') it.parts.forEach((p, pi) => out.push({ id: qn + p.label, kind: p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : 'text', x: p, pos: si + '.' + ii + '.' + pi }));
-    else if (it.type === 'solo') out.push({ id: String(qn), kind: it.part.kind === 'nline' ? 'nline' : it.part.kind === 'cgraph' ? 'cgraph' : 'text', x: it.part, pos: si + '.' + ii + '.-1' });
+    if (it.type === 'parts') it.parts.forEach((p, pi) => out.push({ id: qn + p.label, kind: p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : p.kind === 'lgraph' ? 'lgraph' : 'text', x: p, pos: si + '.' + ii + '.' + pi }));
+    else if (it.type === 'solo') out.push({ id: String(qn), kind: it.part.kind === 'nline' ? 'nline' : it.part.kind === 'cgraph' ? 'cgraph' : it.part.kind === 'lgraph' ? 'lgraph' : 'text', x: it.part, pos: si + '.' + ii + '.-1' });
     else out.push({ id: String(qn), kind: it.type === 'multi' ? 'multi' : 'mc', x: it, pos: si + '.' + ii + '.-1' });
   }));
   return out;
@@ -37,17 +37,23 @@ async function nlFill(p, id, part, g) {
 }
 /* a circle graph the student builds (kit kind cgraph, 15 Nov 2026): check/cgraph.js answers it by the keyboard */
 const CGF = require('./cgraph.js');
+/* a line the student graphs on a grid (kit kind lgraph, 27 Nov 2026): check/lgraph.js answers it by the keyboard */
+const LGF = require('./lgraph.js');
 const nlWrong = part => { const Sp = NLK.spec(part), g = NLK.graphOf(part), i = NLK.idx(Sp, g.c); return { c: NLK.kstr(NLK.val(Sp, i < Sp.n ? i + 1 : i - 1)), closed: g.closed, dir: g.dir }; };
-/* a wrong answer of any kind: 987654 typed, a graph one tick off, the first choice */
+/* a wrong answer of any kind: 987654 typed (a part with boxes: its key with the first number box plus 1, check/boxes.js wrongOf —
+   27 Nov 2026), a graph one tick off, the first choice */
+const { wrongOf: wrongText, boxesOf } = require('./boxes.js');
 async function wrongOf(p, it) {
-  if (it.kind === 'text') await p.fill('#a' + it.id, '987654');
+  if (it.kind === 'text') await p.fill('#a' + it.id, wrongText(U, it.x));
   else if (it.kind === 'nline') await nlFill(p, it.id, it.x, nlWrong(it.x));
   else if (it.kind === 'cgraph') await CGF.fill(p, it.id, it.x, CGF.wrong(it.x));
+  else if (it.kind === 'lgraph') await LGF.fill(p, it.id, it.x, LGF.wrong(it.x));
   else await p.evaluate(id => { const x = document.querySelector('input[name="q' + id + '"]'); if (x) x.click(); }, it.id);
 }
 async function answer(p, it) {
   if (it.kind === 'nline') return nlFill(p, it.id, it.x, NLK.graphOf(it.x));
   if (it.kind === 'cgraph') return CGF.fill(p, it.id, it.x);
+  if (it.kind === 'lgraph') return LGF.fill(p, it.id, it.x);
   if (it.kind === 'text') await p.fill('#a' + it.id, U.keyText(it.x));
   else for (const k of (it.kind === 'mc' ? [it.x.correct] : it.x.correct)) await p.evaluate(([q, k]) => document.querySelector('input[name="q' + q + '"][value="' + k + '"]').click(), [it.id, k]);
 }
@@ -115,7 +121,8 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
   if (await p.isVisible('#confirm')) fail('Keep working did not close the confirm');
   if (!(await p.isVisible('#bFinish'))) fail('Finish did not come back after Keep working');
   /* 2. the same wrong answer again is not another try */
-  await p.fill('#a' + T[0].id, '987654'); for (let k = 0; k < 3; k++) await p.press('#a' + T[0].id, 'Enter');
+  { const w = wrongText(U, T[0].x), last = '#a' + T[0].id + (Array.isArray(w) && w.length > 1 ? '_' + (w.length - 1) : '');   /* a part with boxes: Enter in its last box checks */
+    await p.fill('#a' + T[0].id, w); for (let k = 0; k < 3; k++) await p.press(last, 'Enter'); }
   let S = await state(p, seed); if (!S || S.res[T[0].id].tries !== 1) fail('Enter ×3 on one answer counted ' + (S && S.res[T[0].id].tries) + ' tries');
   /* 2b. after a wrong answer: the explanation, then exactly two buttons — "Try a similar one" (a fresh one, never the same
      numbers) and "Move on"; nothing is added to the set, however many misses (7 Nov 2026, item 2) */
@@ -128,14 +135,14 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     if (/usual slips|rule below/.test(card)) fail('the wrong card says "' + card.slice(0, 80) + '" — when nothing names the mistake it is "Look at:" with Hint 1');
     if (!(await p.$('#mo' + id + ' [data-another].go'))) fail('"Try a similar one" is not the primary after a miss');
     const nx = T.find((x, k) => k > 0); await p.click('#mo' + id + ' [data-moveon]'); await p.waitForTimeout(60);
-    { const a = await active(p); if (a.split('|')[0] !== 'a' + nx.id && a.split('|')[0] !== '') { const firstOpen = await p.evaluate(() => { const i = document.activeElement; return i && i.id; }); if (!/^a/.test(firstOpen || '')) fail('Move on: focus is ' + a); } }
+    { const a = await active(p); if (a.split('|')[0] !== 'a' + nx.id && a.split('|')[0] !== '') { const firstOpen = await p.evaluate(() => { const i = document.activeElement; return i && i.id; }); if (!/^(a|nlp|cgc|lgg)/.test(firstOpen || '')) fail('Move on: focus is ' + a); } }   /* the next part not right yet: its box, or its graph (a line on a grid after a typed (a), 27 Nov 2026) */
     /* three fresh ones in a row: each new numbers, each in the question's own box, the set the same size */
     const keys = [U.key(itemsOf(seed).find(x => x.id === id).x)];
     for (let r = 1; r <= 3; r++) {
       await p.click('[data-another="' + id + '"]'); await p.waitForTimeout(40);
       const st = await state(p, seed), m = st.more[id], g = U.generate(m.seed), q = T[0].pos.split('.').map(Number), it = g.sections[q[0]].items[q[1]], pt = it.type === 'parts' ? it.parts[q[2]] : it.type === 'solo' ? it.part : it;
       const k = U.key(pt); if (keys.indexOf(k) >= 0) fail('"Try a similar one" served the same numbers again (round ' + r + ')'); keys.push(k);
-      await p.fill('#a' + id + 'x' + m.n, '987654'); await check(p, id + 'x' + m.n);
+      await p.fill('#a' + id + 'x' + m.n, wrongText(U, pt)); await check(p, id + 'x' + m.n);
       const xb = await p.$$eval('#mo' + id + 'x' + m.n + ' button', es => es.map(e => e.textContent.trim())); if (JSON.stringify(xb) !== JSON.stringify(['Try a similar one', 'Move on'])) fail('a fresh one answered wrong offers ' + JSON.stringify(xb));
       const boxes = await p.$$eval('#ag' + id + ' .xq', e => e.length); if (boxes !== 1) fail('the question\'s box holds ' + boxes + ' fresh ones after ' + r + ' (a penalty question?)');
     }
@@ -213,6 +220,9 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     const fillExtra = async (it, n) => { const m = (await state(p, 781)).more[it.id], g = U.generate(m.seed), q = it.pos.split('.').map(Number);
       const item = g.sections[q[0]].items[q[1]], pt = item.type === 'parts' ? item.parts[q[2]] : item.type === 'solo' ? item.part : item;
       await p.fill('#a' + it.id + 'x' + n, U.keyText(pt)); };
+    const wrongExtra = async (it, n) => { const m = (await state(p, 781)).more[it.id], g = U.generate(m.seed), q = it.pos.split('.').map(Number);   /* its own wrong answer */
+      const item = g.sections[q[0]].items[q[1]], pt = item.type === 'parts' ? item.parts[q[2]] : item.type === 'solo' ? item.part : item;
+      await p.fill('#a' + it.id + 'x' + n, wrongText(U, pt)); };
     /* 1. right on the first check, no help → earned and first try */
     await answer(p, A); await check(p, A.id); let R = await resOf(A.id);
     if (!(R.earned === true && R.first === true && !R.helped)) fail('unaided first check: earned/first/helped = ' + [R.earned, R.first, R.helped]);
@@ -234,15 +244,15 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     if (!/point earned/.test(await p.$eval('#fb' + B.id, e => e.textContent))) fail('base card does not say the point is earned');
     /* 4. a fresh one wrong then right on the same one → nothing; the next fresh one right → the point */
     await rungTo(p, Cc.id, 2); await answer(p, Cc); await check(p, Cc.id);
-    await p.click('[data-another="' + Cc.id + '"]'); await p.fill('#a' + Cc.id + 'x1', '987654'); await check(p, Cc.id + 'x1');
+    await p.click('[data-another="' + Cc.id + '"]'); await wrongExtra(Cc, 1); await check(p, Cc.id + 'x1');
     await fillExtra(Cc, 1); await check(p, Cc.id + 'x1'); R = await resOf(Cc.id); if (R.earned) fail('a corrected fresh one earned the point');
     if (!(await p.$('[data-another="' + Cc.id + '"]'))) fail('after a wrong fresh one, no way to the next fresh one');
     await p.click('[data-another="' + Cc.id + '"]'); await fillExtra(Cc, 2); await check(p, Cc.id + 'x2'); R = await resOf(Cc.id); if (!R.earned) fail('the next fresh one, right unaided, did not earn the point');
     if (!/^3 earned/.test(await bar())) fail('bar: ' + await bar());
     /* 9. a miss clears after two in a row, not one; a wrong one resets the count */
-    await p.fill('#a' + Dd.id, '987654'); await check(p, Dd.id); let ms = await store('misses'); if (!ms || !ms[Dd.pos]) fail('a wrong first check is not on My misses');
+    await p.fill('#a' + Dd.id, wrongText(U, Dd.x)); await check(p, Dd.id); let ms = await store('misses'); if (!ms || !ms[Dd.pos]) fail('a wrong first check is not on My misses');
     await p.click('[data-another="' + Dd.id + '"]'); await fillExtra(Dd, 1); await check(p, Dd.id + 'x1'); ms = await store('misses'); if (!ms[Dd.pos]) fail('one in a row cleared the miss');
-    await p.click('[data-another="' + Dd.id + '"]'); await p.fill('#a' + Dd.id + 'x2', '987654'); await check(p, Dd.id + 'x2'); const st = await store('streaks'); if (st && st[Dd.pos]) fail('a wrong fresh one did not reset the count');
+    await p.click('[data-another="' + Dd.id + '"]'); await wrongExtra(Dd, 2); await check(p, Dd.id + 'x2'); const st = await store('streaks'); if (st && st[Dd.pos]) fail('a wrong fresh one did not reset the count');
     await p.click('[data-another="' + Dd.id + '"]'); await fillExtra(Dd, 3); await check(p, Dd.id + 'x3');
     await p.click('[data-another="' + Dd.id + '"]'); await fillExtra(Dd, 4); await check(p, Dd.id + 'x4'); ms = await store('misses'); if (ms[Dd.pos]) fail('two in a row did not clear the miss');
     R = await resOf(Dd.id); if (!(R.earned === true && R.first === false)) fail('after two fresh ones: earned/first = ' + [R.earned, R.first]);
@@ -269,7 +279,7 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
   { const i3 = itemsOf(779).filter(i => i.kind === 'text')[0]; await p.fill('#a' + i3.id, '((3'); await p.focus('#bFinish');
     const rd = await p.$eval('#rd' + i3.id, e => e.textContent); if (!/^Can’t read this yet/.test(rd)) fail('test mode: no "can’t read this yet" (' + rd + ')');
     const fb = await p.$eval('#fb' + i3.id, e => e.textContent); if (/Correct|Not yet/.test(fb)) fail('test mode shows a verdict before Finish');
-    await p.fill('#a' + i3.id, '987654'); await p.press('#a' + i3.id, 'Enter'); await p.waitForTimeout(40);
+    await p.fill('#a' + i3.id, wrongText(U, i3.x)); await p.press('#a' + i3.id, 'Enter'); await p.waitForTimeout(40);
     if (await p.$('#paper [data-another], #paper [data-moveon], #paper [data-rung]')) fail('test mode: help or "Try a similar one" before Finish');
     await p.click('#bFinish'); await p.click('#cy'); await p.waitForTimeout(100);
     await p.click('#result button[data-new]'); await p.waitForTimeout(200);
@@ -294,7 +304,8 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     await p2.evaluate(() => { window.__renders = 0; new MutationObserver(() => window.__renders++).observe(document.getElementById('paper'), { childList: true }); });
     await p.waitForTimeout(1500); let r = await p2.evaluate(() => window.__renders); if (r > 0) fail('second tab re-rendered ' + r + ' times while nothing happened');
     const tt = itemsOf(781).filter(i => i.kind === 'text'); await answer(p, tt[0]); await check(p, tt[0].id); await p2.waitForTimeout(600);
-    r = await p2.evaluate(() => window.__renders); if (r < 1 || r > 3) fail('second tab re-rendered ' + r + ' times after one check in the first');
+    const nb = (boxesOf(U, tt[0].x) || [0]).length;   /* a part with boxes: each box typed is its own change, the other tab following each (27 Nov 2026) */
+    r = await p2.evaluate(() => window.__renders); if (r < 1 || r > nb + 2) fail('second tab re-rendered ' + r + ' times after one check in the first (' + nb + ' box' + (nb === 1 ? '' : 'es') + ' typed)');
     await p2.waitForTimeout(1200); const r2 = await p2.evaluate(() => window.__renders); if (r2 !== r) fail('the two tabs keep re-rendering (' + r2 + ')');
     await p2.close(); }
   /* 16. print in dark mode is dark ink on white */
@@ -349,7 +360,7 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
       /* every flow with it on: wrong answers and their feedback, Hint (wrong choice, two wrong numbers, Show this step), Show me how,
          pictures, Try another, a right answer, Finish, the results, the confirm, test mode and its "can't read", the misses menu */
       const its = itemsOf(790), TT = its.filter(i => i.kind === 'text'), MM = its.filter(i => i.kind === 'mc');
-      for (const it of its) { if (it.kind === 'text' || it.kind === 'nline' || it.kind === 'cgraph') await wrongOf(p, it); else await p.evaluate(([id, c]) => { const x = document.querySelector('input[name="q' + id + '"][value="' + ((c + 1) % 3) + '"]') || document.querySelector('input[name="q' + id + '"]'); x.click(); }, [it.id, it.x.correct]); await check(p, it.id); }
+      for (const it of its) { if (it.kind === 'text' || it.kind === 'nline' || it.kind === 'cgraph' || it.kind === 'lgraph') await wrongOf(p, it); else await p.evaluate(([id, c]) => { const x = document.querySelector('input[name="q' + id + '"][value="' + ((c + 1) % 3) + '"]') || document.querySelector('input[name="q' + id + '"]'); x.click(); }, [it.id, it.x.correct]); await check(p, it.id); }
       for (const it of TT.slice(0, 6)) {
         const steps = U.walk(it.x, 'text') || []; if (!steps.length) continue;
         await rungTo(p, it.id, 2); await p.click('[data-walk="' + it.id + '"]');
@@ -408,7 +419,7 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     await p.click('[data-print="wk"]'); await p.waitForTimeout(100);
     const pr = await p.evaluate(() => ({ stems: Array.from(document.querySelectorAll('#printview .pq .stem .st')).map(e => e.textContent.replace(/\s+/g, ' ').trim()),
       ids: Array.from(document.querySelectorAll('#printview .pq .pqid .qn')).map(e => e.textContent), keyIds: Array.from(document.querySelectorAll('#printview .pkey tr td.pid')).map(e => e.textContent),
-      blanks: document.querySelectorAll('#printview .pans').length, groups: document.querySelectorAll('#printview .pchoices').length, lines: document.querySelectorAll('#printview .pnl svg.nlg').length, circles: document.querySelectorAll('#printview .pcg svg.cgg').length,
+      blanks: document.querySelectorAll('#printview .pans').length, groups: document.querySelectorAll('#printview .pchoices').length, lines: document.querySelectorAll('#printview .pnl svg.nlg').length, circles: document.querySelectorAll('#printview .pcg svg.cgg').length, grids: document.querySelectorAll('#printview .plg svg.lgsvg').length,
       keys: Array.from(document.querySelectorAll('#printview .pkey tr')).map(r => [r.cells[0].textContent.trim(), r.cells[1].textContent.replace(/\s+/g, ' ').trim()]) }));
     if (JSON.stringify(pr.stems) !== JSON.stringify(screenStems)) fail('print: the worksheet questions are not the screen questions');
     if (JSON.stringify(pr.ids) !== JSON.stringify(screenIds)) fail('print: the worksheet IDs ' + pr.ids.slice(0, 4).join(' ') + '… are not the screen\'s');
@@ -422,10 +433,10 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
         return why.length ? (id.textContent.trim() + ': ' + why.join(', ')) : null; }).filter(Boolean));
       if (bad.length) fail('print: a question ID out of place: ' + bad.slice(0, 3).join(' | ')); }
     { const want = ip.map(it => 'U' + UN + '·' + (+it.id.replace(/\D+$/, '').replace(/\D.*$/, ''))); if (JSON.stringify(pr.keyIds) !== JSON.stringify(want)) fail('print: the key\'s IDs ' + pr.keyIds.slice(0, 4).join(' ') + '… are not its questions\' (' + want.slice(0, 4).join(' ') + '…)'); }
-    const nText = ip.filter(i => i.kind === 'text').length, nNl = ip.filter(i => i.kind === 'nline').length, nCg = ip.filter(i => i.kind === 'cgraph').length, nMc = ip.length - nText - nNl - nCg;
-    if (pr.blanks !== nText || pr.groups !== nMc || pr.lines !== nNl || pr.circles !== nCg) fail('print: ' + pr.blanks + ' answer blanks / ' + pr.groups + ' choice lists / ' + pr.lines + ' number lines / ' + pr.circles + ' circles for ' + nText + ' / ' + nMc + ' / ' + nNl + ' / ' + nCg + ' parts');
+    const nText = ip.filter(i => i.kind === 'text').length, nNl = ip.filter(i => i.kind === 'nline').length, nCg = ip.filter(i => i.kind === 'cgraph').length, nLg = ip.filter(i => i.kind === 'lgraph').length, nMc = ip.length - nText - nNl - nCg - nLg;
+    if (pr.blanks !== nText || pr.groups !== nMc || pr.lines !== nNl || pr.circles !== nCg || pr.grids !== nLg) fail('print: ' + pr.blanks + ' answer blanks / ' + pr.groups + ' choice lists / ' + pr.lines + ' number lines / ' + pr.circles + ' circles / ' + pr.grids + ' grids for ' + nText + ' / ' + nMc + ' / ' + nNl + ' / ' + nCg + ' / ' + nLg + ' parts');
     if (pr.keys.length !== ip.length) fail('print: the key has ' + pr.keys.length + ' rows for ' + ip.length + ' parts');
-    ip.forEach((it, k) => { const want = it.kind === 'text' || it.kind === 'nline' || it.kind === 'cgraph' ? txt(V.key(it.x)) : (it.kind === 'mc' ? [it.x.correct] : it.x.correct).map(c => 'ABCDEFGH'[c] + '. ' + txt(V.opt(it.x, c))).join(' ');
+    ip.forEach((it, k) => { const want = it.kind === 'text' || it.kind === 'nline' || it.kind === 'cgraph' || it.kind === 'lgraph' ? txt(V.key(it.x)) : (it.kind === 'mc' ? [it.x.correct] : it.x.correct).map(c => 'ABCDEFGH'[c] + '. ' + txt(V.opt(it.x, c))).join(' ');
       const got = pr.keys[k] ? pr.keys[k][1] : ''; if (got.replace(/\s+/g, '') !== want.replace(/\s+/g, '')) fail('print: key ' + it.id + ' is "' + got + '", the page marks "' + want + '"'); });
     /* make-up tests: on a student page there are none (Croix, 21 Oct 2026: "I don't want the students to be able to print
        the make up tests") — not in the menu, and a forged request prints nothing; on the teacher copy, three forms, each a
@@ -553,12 +564,13 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     await p.emulateMedia({ media: 'screen' });
     await p.click('#pvClose'); if (await p.evaluate(() => document.body.classList.contains('printing')) || !(await p.isVisible('.sheet'))) fail('print: Close did not give the page back');
     /* results */
-    await answer(p, ip[0]); await check(p, ip[0].id); if (ip[1].kind === 'text') { await p.fill('#a' + ip[1].id, '987654'); await check(p, ip[1].id); }
+    const w1 = ip[1].kind === 'text' ? wrongText(U, ip[1].x) : null;   /* a part with boxes: My results prints each box, its label before it */
+    await answer(p, ip[0]); await check(p, ip[0].id); if (ip[1].kind === 'text') { await p.fill('#a' + ip[1].id, w1); await check(p, ip[1].id); }
     await more(p); await p.click('#bPrint'); await p.click('[data-print="res"]'); await p.waitForTimeout(100);
     const rs = await p.$$eval('#printview .pans2 tbody tr', rr => rr.map(r => Array.from(r.cells).map(c => c.textContent.replace(/\s+/g, ' ').trim())));
     if (rs.length !== ip.length) fail('print: results list ' + rs.length + ' parts of ' + ip.length);
     if (!rs[0] || !/^✓ First try$/.test(rs[0][2])) fail('print: a first-try right answer shows "' + (rs[0] && rs[0][2]) + '"');
-    if (ip[1].kind === 'text' && (!rs[1] || rs[1][1] !== '987654' || !/Not yet/.test(rs[1][2]))) fail('print: a wrong answer shows ' + JSON.stringify(rs[1]));
+    if (ip[1].kind === 'text' && (!rs[1] || (Array.isArray(w1) ? !(w1.reduce((at, v) => at >= 0 && rs[1][1].indexOf(v, at) >= 0 ? rs[1][1].indexOf(v, at) + v.length : -1, 0) >= 0) : rs[1][1] !== w1) || !/Not yet/.test(rs[1][2]))) fail('print: a wrong answer ' + JSON.stringify(w1) + ' shows ' + JSON.stringify(rs[1]));
     if (rs[2] && !/^Blank$/.test(rs[2][2])) fail('print: an unanswered part shows "' + rs[2][2] + '"');
     await p.click('#pvClose');
     /* test mode: the results wait for Finish */
@@ -1023,6 +1035,8 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
   await require('./order_page.js')(b, url, U, dir, fail);
   /* V. a circle graph the student builds (kit kind cgraph, 15 Nov 2026): run when the unit has one */
   await require('./cgraph_page.js')(b, rawContext, url, U, dir, fail);
+  /* Y. a line the student graphs on a grid (kit kind lgraph, 27 Nov 2026): run when the unit has one */
+  await require('./lgraph_page.js')(b, rawContext, url, U, dir, fail);
   /* W. scratch paper (scratch.js, 15 Nov 2026): notes and graph paper per question, as students have it (and once with the checks' switch) */
   await require('./scratch_page.js')(rawContext, b.newContext, url, U, dir, fail);
   /* X. the test's touches (15 Nov 2026): the practice page's Test link on the site while the test is open; the teacher copy at #exam-pool */

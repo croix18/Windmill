@@ -21,6 +21,7 @@ function make(pub){
   function part(sp, at){
     var o = copy(sp);
     if (o.kind === 'cgraph') o.graph = (o.cats || []).map(function(n){ return {name: n}; });   /* the names, no sizes */
+    if (o.kind === 'lgraph') delete o.line;                    /* a line on a grid (27 Nov 2026): its window and a story's domain; never its line */
     place.set(o, at); return o;
   }
   function generate(){

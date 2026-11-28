@@ -8,11 +8,11 @@
    items: the page's ITEMS (Kit.items()), unpacked from pack.js text: {id, type, x, sib, sibPart, aShown, pos, lab}.
    answers: the page's S.ans, by item id. U: the unit (its unit.js). */
 'use strict';
-const K = require('../core.js'), NL = require('../nline.js'), CG = require('../cgraph.js');
+const K = require('../core.js'), NL = require('../nline.js'), CG = require('../cgraph.js'), LG = require('../lgraph.js');
 const { Judge } = require('../judge.js');
 
 const JS = new WeakMap();
-function judgeOf(U) { let J = JS.get(U); if (!J) { J = Judge({ U, V: U.view, K, NL, CG }); JS.set(U, J); } return J; }
+function judgeOf(U) { let J = JS.get(U); if (!J) { J = Judge({ U, V: U.view, K, NL, CG, LG }); JS.set(U, J); } return J; }
 /* what the coach may know about a part (ui.js ctxOf), on "Like the real test" with nothing checked before Finish */
 function ctxOf(it, prev, prevOk) {
   return it.sib ? { prev, prevPart: it.sibPart, prevOk, aShown: it.aShown, extra: false, mode: 'test' } : { aShown: it.aShown, extra: false, mode: 'test' };

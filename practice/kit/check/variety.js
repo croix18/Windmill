@@ -32,7 +32,9 @@ function version(it, p) {
   const line = p.kind === 'nline' && p.line ? ' | ' + [p.line.lo, p.line.st, p.line.n].join(' ') : '';
   /* a circle graph the student builds (kind cgraph, 15 Nov 2026): its data — the angles, in the table's order — are its numbers too */
   const data = p.kind === 'cgraph' && Array.isArray(p.graph) ? ' | ' + p.graph.map(s => s.deg).join(' ') : '';
-  return head + line + data + ' || ' + opts;
+  /* a line the student graphs on a grid (kind lgraph, 27 Nov 2026): the line's m and b, its window and steps, a story's domain */
+  const grid = p.kind === 'lgraph' ? ' | ' + JSON.stringify([p.line && p.line.m, p.line && p.line.b, p.grid && p.grid.x, p.grid && p.grid.y, p.grid && p.grid.xs, p.grid && p.grid.ys, p.domain || null]) : '';
+  return head + line + data + grid + ' || ' + opts;
 }
 const seen = new Map(), t0 = Date.now();
 for (let seed = 1; seed <= SEEDS; seed++) {

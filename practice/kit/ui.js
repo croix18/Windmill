@@ -9,7 +9,7 @@
 /* approvals (approvals.js, 8 Nov 2026): on the site the page waits for the list of disapproved questions (at most a moment) before it draws */
 if (window.Kit && window.Kit.Approvals && window.Kit.Approvals.hold(kitPage)) return;
 var U = window.Unit, K = window.Kit, V = U.view, AP = K.Approvals || null;
-var J = K.Judge({U: U, V: V, K: K, NL: K.NL, CG: K.CG});   /* the judge (judge.js, 15 Nov 2026): one source for the page and the site */
+var J = K.Judge({U: U, V: V, K: K, NL: K.NL, CG: K.CG, LG: K.LG});   /* the judge (judge.js, 15 Nov 2026): one source for the page and the site */
 /* the test (15 Nov 2026; practice/exam/DESIGN.md): window.KIT_EXAM is set only by the test page (exam.js), whose unit is the stub
    (exam_unit.js). Then the set is the test, nothing is judged here, and Finish hands the answers to exam.js */
 var EXAM = window.KIT_EXAM || null; if (EXAM && K.ExamUnit) J = K.ExamUnit.judge(J);
@@ -166,6 +166,33 @@ function boxesHtml(p, id, lab, B){
   return flabHtml(p, id) + '<div class="ans boxes" role="group" aria-label="Answer to question ' + esc(lab) + ', ' + B.length + ' boxes"><span class="bxs">' + row + '</span>' +
     '<span class="acts"><button type="button" class="chk go" data-check="' + id + '" aria-label="Check ' + lab + '">Check</button><span class="hslot" id="hs' + id + '"></span></span><span class="rd" id="rd' + id + '" aria-live="polite"></span></div>';
 }
+/* ---- the boxes' line (27 Nov 2026, the lead's ruling after A7 Unit 10's Q9(a), four labeled boxes on a 360 px phone): a part's
+   boxes keep one line while they fit; when they do not, they wrap as even columns — every label-and-box pair the same width, as
+   many to a row as fit, each label on its box's row. A pair at its narrowest is its label, its unit and its box at its least width
+   (kit.css: 4.5rem), with the gaps between. A row that fits is left exactly as drawn (one line, kit.css); one that does not gets
+   .bxcols and --bxc, its number of columns. Fitted when a part is drawn, when a row's width changes (a turn of the phone, the pager
+   showing the question) or a label's does (its math typeset, the fonts arriving): a ResizeObserver, the change made on the next
+   frame. */
+function bxFit(a){
+  var r = a && a.querySelector('.bxs'); if (!r) return;
+  var cs = getComputedStyle(a), A = a.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0); if (!(A > 0)) return;
+  var gap = parseFloat(getComputedStyle(r).columnGap) || 0, ws = [];
+  Array.prototype.forEach.call(r.children, function(bx){ if (!bx.classList.contains('bx')) return; var g = parseFloat(getComputedStyle(bx).columnGap) || 0, w = 0, n = 0;
+    Array.prototype.forEach.call(bx.children, function(c){ if (c.classList.contains('pv')) return; n++; w += c.tagName === 'INPUT' ? (parseFloat(getComputedStyle(c).minWidth) || 0) : c.getBoundingClientRect().width; });
+    ws.push(w + g * Math.max(0, n - 1)); });
+  if (ws.length < 2) return;
+  var one = ws.reduce(function(s, w){ return s + w; }, 0) + gap * (ws.length - 1);
+  var cols = one <= A + 0.5 ? 0 : Math.max(1, Math.min(ws.length - 1, Math.floor((A + gap + 0.5) / (Math.max.apply(null, ws) + gap))));
+  if (cols){ if (!r.classList.contains('bxcols')) r.classList.add('bxcols'); if (r.style.getPropertyValue('--bxc') !== String(cols)) r.style.setProperty('--bxc', String(cols)); }
+  else if (r.classList.contains('bxcols')){ r.classList.remove('bxcols'); r.style.removeProperty('--bxc'); if (!r.getAttribute('style')) r.removeAttribute('style'); }
+}
+var BXW = typeof WeakMap === 'function' ? new WeakMap() : null, BXQ = null;
+var BXRO = typeof ResizeObserver === 'function' ? new ResizeObserver(function(es){
+  es.forEach(function(e){ var w = Math.round(e.contentRect.width), a = e.target.closest ? e.target.closest('.ans.boxes') : null; if (!a || (BXW && BXW.get(e.target) === w)) return; if (BXW) BXW.set(e.target, w);
+    if (!BXQ){ BXQ = []; requestAnimationFrame(function(){ var q = BXQ; BXQ = null; q.forEach(bxFit); }); } if (BXQ.indexOf(a) < 0) BXQ.push(a); }); }) : null;
+function bxWatch(root){ if (!root) return; Array.prototype.forEach.call(root.querySelectorAll('.ans.boxes'), function(a){ bxFit(a);
+  if (BXRO){ BXRO.observe(a); Array.prototype.forEach.call(a.querySelectorAll('.bx .pre, .bx .unit'), function(l){ BXRO.observe(l); }); } }); }
+if (!BXRO) window.addEventListener('resize', function(){ bxWatch(document); });
 function inputHtml(p, id, lab){
   var B = boxesOf(p); if (B) return boxesHtml(p, id, lab, B);
   var pre = V.pre(p), unit = V.unit(p), ph = V.placeholder(p), fl = formOf(p).label;
@@ -189,13 +216,15 @@ function partHtml(p, id, solo, lab, lone){
   /* a lone graph to build (a Cadence item with one part) still says what to do: its line, without a second "1 pt" */
   if (solo && p.kind === 'nline') return '<div class="prt nlp solo" data-host="' + id + '"><div class="line nlsolo"><span class="st">' + V.line(p) + '</span></div>' + nlHtml(p, id, lab) + '</div>';
   if (solo && p.kind === 'cgraph') return '<div class="prt cgp solo" data-host="' + id + '"><div class="line nlsolo"><span class="st">' + V.line(p) + '</span></div>' + cgHtml(p, id, lab) + '</div>';
-  var line = solo ? '' : '<div class="line" id="ln' + id + '">' + (p.label && !lone ? '<b class="lab">' + p.label + '.</b>' : '<b class="lab" aria-hidden="true"></b>') + '<span class="st">' + V.line(p) + '</span>' + (p.label ? '<span class="pt">1 pt</span>' : '') + '</div>';
+  if (solo && p.kind === 'lgraph') return '<div class="prt lgp solo" data-host="' + id + '"><div class="line nlsolo"><span class="st">' + lgLine(p) + '</span></div>' + lgHtml(p, id, lab) + '</div>';
+  var line = solo ? '' : '<div class="line" id="ln' + id + '">' + (p.label && !lone ? '<b class="lab">' + p.label + '.</b>' : '<b class="lab" aria-hidden="true"></b>') + '<span class="st">' + (p.kind === 'lgraph' ? lgLine(p) : V.line(p)) + '</span>' + (p.label ? '<span class="pt">1 pt</span>' : '') + '</div>';
   if (p.kind === 'mc') return '<div class="prt mcp" data-host="' + id + '">' + line + choicesHtml(p, id, lab, false) + '</div>';
   if (p.kind === 'nline') return '<div class="prt nlp' + (solo ? ' solo' : '') + '" data-host="' + id + '">' + line + nlHtml(p, id, lab) + '</div>';
   if (p.kind === 'cgraph') return '<div class="prt cgp' + (solo ? ' solo' : '') + '" data-host="' + id + '">' + line + cgHtml(p, id, lab) + '</div>';
+  if (p.kind === 'lgraph') return '<div class="prt lgp' + (solo ? ' solo' : '') + '" data-host="' + id + '">' + line + lgHtml(p, id, lab) + '</div>';
   return '<div class="prt' + (solo ? ' solo' : '') + '" data-host="' + id + '">' + line + inputHtml(p, id, lab) + tailHtml(id) + '</div>';
 }
-function textType(p){ return p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : 'text'; }
+function textType(p){ return p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nline' : p.kind === 'cgraph' ? 'cgraph' : p.kind === 'lgraph' ? 'lgraph' : 'text'; }
 /* ---- a number-line graph the student builds (kind 'nline', kit/nline.js; 7 Nov 2026, Croix: "make them graph inequalities with
    an open or closed dot and an arrow instead of just describing them"): the line with a tap zone per tick (or drag, or ← → on
    the keyboard), then Dot · Open | Closed and Arrow · Left | Right; the ray draws as soon as a point and a direction exist. No
@@ -360,8 +389,105 @@ document.addEventListener('keydown', function(e){
      take a name off a sector already named — a graph could not be named in order with the keys (15 Nov 2026, M7 Unit 7's review) */
   if (to < 0 || grp[to].disabled) return; e.preventDefault(); grp[to].focus();
 });
+/* ---- a line the student graphs on a coordinate grid (kind 'lgraph', kit/lgraph.js; 27 Nov 2026 — asked how a student answers
+   "Graph the line", Croix chose "Plot on a grid"). The grid is one Tab stop (role=application: ← → ↑ ↓ move a cursor one grid line,
+   Home to the origin — a domain part's, its first end's column — and Space or Enter places or takes away a point at the cursor); a
+   tap or a click snaps to the nearest intersection and places a point there on release, the same on a point takes it away, a
+   drag moves one, and while the pointer is down a ghost point and its row and column follow the nearest intersection with the
+   readout. Two points draw the line (a domain part: between the domain's ends); a third is the check; never a fourth. Start
+   over clears it. No typing, so no keypad. The answer is the points placed, [[x, y], …] as exact strings in the order placed;
+   Check and the ladder are the kit's. */
+var LG = K.LG, LGUI = {};
+/* the hand's state on a grid (the cursor, the ghost, the line under it): per part, and afresh when the part's grid is another (a new
+   set can put a smaller story grid under the same question, and a cursor from the last one would sit off it) */
+function lgSig(p){ return JSON.stringify([p && p.grid || null, p && p.domain || null]); }
+function lgUi(id, p){
+  if (p && LGUI[id] && LGUI[id].sig !== lgSig(p)) delete LGUI[id];
+  if (!LGUI[id]){ var it = p ? null : byId(id), q = p || (it && it.x) || {}; LGUI[id] = {cur: LG.home(q), ghost: null, note: '', sig: lgSig(q)}; }
+  return LGUI[id];
+}
+function lgLine(p){ var l = V.line(p); return l || LG.INSTR; }      /* "Graph the line on the grid." when the unit gives no line */
+function lgHtml(p, id, lab){
+  var tk = teacherPage() ? '<div class="nltk lgtk" translate="no"><span class="kl">Key</span>' + LG.keyHtml(p) + '</div>' : '', u = lgUi(id, p);
+  return LG.widget(id, p, S && S.ans[id], {label: 'Coordinate grid, question ' + lab, cur: u.cur}) + '<div class="ckrow"><button type="button" class="chk go" data-check="' + id + '" aria-label="Check ' + lab + '">Check</button><span class="hslot" id="hs' + id + '"></span></div>' + tk + tailHtml(id);
+}
+function lgLock(it){ var R = S.res[it.id]; return !!(R && R.v === 'right') || !!(EXAM && S.done); }
+function lgPaint(it, svgOnly){
+  var w = document.querySelector('[data-lgw="' + it.id + '"]'); if (!w) return;
+  var a = LG.norm(it.x, S.ans[it.id]), lock = lgLock(it), u = lgUi(it.id, it.x), c = $('lgg' + it.id), gm = LG.geom(it.x);
+  u.cur = {i: Math.max(0, Math.min(gm.nx, u.cur.i)), j: Math.max(0, Math.min(gm.ny, u.cur.j))};
+  c.innerHTML = LG.svg(it.x, a, {mode: 'live', cur: u.cur, ghost: u.ghost}); c.setAttribute('aria-disabled', String(lock)); w.classList.toggle('locked', lock);
+  var rd = $('lgr' + it.id), g = u.ghost; if (rd){ rd.textContent = g ? LG.at(it.x, g.i, g.j) : ''; rd.classList.toggle('on', !!g); rd.classList.toggle('r', !!g && g.i < gm.nx / 2); }   /* the readout on the side away from the ghost */
+  if (svgOnly) return;
+  var hw = $('lgh' + it.id); if (hw) hw.textContent = u.note || LG.HOW;
+  var cl = w.querySelector('.lgclr'); if (cl) cl.disabled = lock || !a.length;
+  var sy = $('lgy' + it.id); if (sy) sy.textContent = (u.note ? u.note + ' ' : '') + LG.say(it.x, a);
+}
+function lgSet(id, a2, note){
+  var it = byId(id); if (!it || it.type !== 'lgraph' || lgLock(it)) return;
+  var u = lgUi(id, it.x), a = LG.norm(it.x, a2); u.note = note || '';
+  if (sameAns(LG.norm(it.x, S.ans[id]), a) && S.ans[id]) { lgPaint(it); return; }
+  S.ans[id] = a;
+  if (!S.running && !S.done && !it.extra) start();
+  if (FLASH[id]){ delete FLASH[id]; paintItem(it); }
+  lgPaint(it); save(); paintProgress(); paintScore(true);
+}
+function lgHas(it, q){ return LG.ptsOf(it.x, S.ans[it.id]).some(function(p){ return p.i === q.i && p.j === q.j; }); }
+function lgPlace(it, q){                                   /* a point placed or taken away at an intersection; never a fourth */
+  var a = LG.norm(it.x, S.ans[it.id]);
+  if (!lgHas(it, q) && a.length >= 3){ lgSet(it.id, a, LG.FULL); return; }
+  lgSet(it.id, LG.toggle(it.x, a, q.i, q.j));
+}
+var LGDRAG = null, LGPTR = false;
+/* the keyboard's cursor and the focus ring show while the keyboard is in use on a grid (a Tab to it, an arrow, Space), never after
+   a tap — Chrome counts the focus a tap gives as the keyboard's, and a ring would sit on the point just placed. The mark is a class
+   on <html> (lgkb), so a question's own markup is the same however it was answered */
+function lgKb(on){ document.documentElement.classList.toggle('lgkb', !!on); }
+document.addEventListener('focusin', function(e){ var t = e.target; if (t && t.classList && t.classList.contains('lgg') && !LGPTR) lgKb(true); });
+function lgHit(c, ev){ var it = byId(c.dataset.lg), svg = c.querySelector('svg'); if (!it || !svg) return null; var r = svg.getBoundingClientRect(); if (!r.width) return null; var g = LG.geom(it.x);
+  return {it: it, h: LG.hit(it.x, (ev.clientX - r.left) / r.width * g.W, (ev.clientY - r.top) / r.height * g.H)}; }
+document.addEventListener('pointerdown', function(e){
+  var c = e.target && e.target.closest && e.target.closest('.lgg'); if (!c || c.getAttribute('aria-disabled') === 'true') return;
+  if (e.button != null && e.button > 0) return;
+  var q = lgHit(c, e); if (!q || !q.h.zone) return;                                  /* the numbers and the names: a touch there scrolls */
+  var it = q.it, u = lgUi(it.id, it.x), at = {i: q.h.i, j: q.h.j};
+  e.preventDefault(); lgKb(false); LGPTR = true; c.focus({preventScroll: true}); LGPTR = false;   /* a tap is not the keyboard: no cursor, no ring */
+  LGDRAG = {c: c, id: it.id, pid: e.pointerId, from: lgHas(it, at) ? at : null, at: at}; u.ghost = at; u.cur = at;
+  try { c.setPointerCapture(e.pointerId); } catch(x){}
+  lgPaint(it, true);
+});
+document.addEventListener('pointermove', function(e){
+  if (!LGDRAG || e.pointerId !== LGDRAG.pid) return; var q = lgHit(LGDRAG.c, e); if (!q) return;
+  var at = {i: q.h.i, j: q.h.j}; if (at.i === LGDRAG.at.i && at.j === LGDRAG.at.j) return;
+  LGDRAG.at = at; var u = lgUi(LGDRAG.id); u.ghost = at; u.cur = at; lgPaint(q.it, true);
+});
+document.addEventListener('pointerup', function(e){
+  if (!LGDRAG || e.pointerId !== LGDRAG.pid) return; var d = LGDRAG; LGDRAG = null;
+  var it = byId(d.id); if (!it) return; var u = lgUi(d.id, it.x), a = LG.norm(it.x, S.ans[it.id]), busy = lgHas(it, d.at); u.ghost = null; u.cur = d.at;
+  if (d.from == null){ if (!busy) lgPlace(it, d.at); else lgPaint(it); }              /* released on a point it did not start on: nothing */
+  else if (d.at.i === d.from.i && d.at.j === d.from.j) lgSet(it.id, LG.toggle(it.x, a, d.at.i, d.at.j));
+  else if (!busy) lgSet(it.id, LG.move(it.x, a, d.from, d.at));
+  else lgPaint(it);
+});
+document.addEventListener('pointercancel', function(){ if (!LGDRAG) return; var it = byId(LGDRAG.id); lgUi(LGDRAG.id).ghost = null; LGDRAG = null; if (it) lgPaint(it); });
+document.addEventListener('click', function(e){
+  var b = e.target && e.target.closest && e.target.closest('[data-lgclr]'); if (!b || b.disabled) return;
+  var id = b.dataset.lg, it = byId(id); if (!it) return; var u = lgUi(id, it.x); u.cur = LG.home(it.x); u.ghost = null;
+  lgSet(id, []); var c0 = $('lgg' + id); if (c0) c0.focus({preventScroll: true});
+});
+document.addEventListener('keydown', function(e){
+  var t = e.target; if (!t || !t.classList || !t.classList.contains('lgg')) return;
+  var it = byId(t.dataset.lg); if (!it || t.getAttribute('aria-disabled') === 'true') return;
+  var u = lgUi(it.id, it.x), g = LG.geom(it.x), c = u.cur, n = null;
+  if (e.key === 'ArrowRight') n = {i: Math.min(g.nx, c.i + 1), j: c.j}; else if (e.key === 'ArrowLeft') n = {i: Math.max(0, c.i - 1), j: c.j};
+  else if (e.key === 'ArrowUp') n = {i: c.i, j: Math.min(g.ny, c.j + 1)}; else if (e.key === 'ArrowDown') n = {i: c.i, j: Math.max(0, c.j - 1)};
+  else if (e.key === 'Home') n = LG.home(it.x);
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); lgKb(true); lgPlace(it, c); return; }
+  if (!n) return; e.preventDefault(); lgKb(true); u.cur = n; lgPaint(it, true);
+  var k = $('lgk' + it.id); if (k) k.textContent = LG.cursorWords(it.x, S.ans[it.id], n.i, n.j);
+});
 /* the place a student is sent to in a question: its box, its first choice, or its number line */
-function fieldOf(host, id){ return $('a' + id) || host.querySelector('.ch input') || host.querySelector('.nlpt') || host.querySelector('.cgc'); }
+function fieldOf(host, id){ return $('a' + id) || host.querySelector('.ch input') || host.querySelector('.nlpt') || host.querySelector('.cgc') || host.querySelector('.lgg'); }
 function render(){
   DS = build(); ITEMS = []; EX = {}; RULES = {};
   var h = [], qn = 0;
@@ -391,7 +517,7 @@ function render(){
     sec.pts = pts;
     h.push('<section class="part" id="sec' + di + '"><div class="sechead"><h2>' + sec.title + '</h2><span class="pts" id="sp' + di + '">' + pts + ' point' + (pts === 1 ? '' : 's') + '</span></div>' + body + '</section>');
   });
-  $('paper').innerHTML = h.join('');
+  $('paper').innerHTML = h.join(''); bxWatch($('paper'));   /* the boxes' line: one line while they fit, else even columns (27 Nov 2026) */
   $('setno').textContent = seed; $('setin').value = seed;
   /* a teacher copy shows the open set's check code beside "Set number", to hold against a printed key (14 Nov 2026) */
   if (teacherPage()){ var sc0 = $('setchk'); if (!sc0){ sc0 = document.createElement('p'); sc0.id = 'setchk'; sc0.className = 'setchk'; sc0.setAttribute('translate', 'no'); $('mMenu').appendChild(sc0); } sc0.textContent = scope === 'all' ? 'Set ' + seed + ' · version ' + U.contentVersion + ' · check ' + setCheck() : ''; sc0.hidden = scope !== 'all'; }   /* its own line at the foot of the ⋯ menu, never translated */
@@ -450,7 +576,7 @@ function mountExtra(base){
   if (it.type === 'parts') h = head + partHtml(Object.assign({}, a.x, {label: ''}), id, false, EX[id].lab, true) + '</div>';
   else if (it.type === 'solo') h = head + partHtml(a.x, id, true, EX[id].lab) + '</div>';
   else h = head + '<div class="mcp" data-host="' + id + '">' + choicesHtml(it, id, EX[id].lab, it.type === 'multi') + '</div></div>';
-  var box = $('ag' + base.id); box.innerHTML = h; box.hidden = false;
+  var box = $('ag' + base.id); box.innerHTML = h; box.hidden = false; bxWatch(box);
   restoreOne(EX[id]); paintItem(EX[id]);
 }
 /* "Try a similar one" never brings a disapproved kind (approvals.js, 8 Nov 2026). A question of a disapproved kind can still be on
@@ -482,20 +608,20 @@ function another(baseId){
     if (!nb) return;
     M0.n++; M0.bank = nb; seenB.push(nb); if (seenB.length > 40) seenB.shift(); save();
     mountExtra(b0); paintItem(b0);
-    var nidB = baseId + 'x' + M0.n, inpB = $('a' + nidB) || document.querySelector('input[name="q' + nidB + '"]') || $('nlp' + nidB) || $('cgc' + nidB), elB = $('ag' + baseId);
+    var nidB = baseId + 'x' + M0.n, inpB = $('a' + nidB) || document.querySelector('input[name="q' + nidB + '"]') || $('nlp' + nidB) || $('cgc' + nidB) || $('lgg' + nidB), elB = $('ag' + baseId);
     if (elB && elB.scrollIntoView) elB.scrollIntoView({block: 'nearest'}); if (inpB) inpB.focus({preventScroll: true});
     return;
   }
   M0.n++; var s, was = M0.seed ? U.key(atPos(U.generate(M0.seed), b0.pos).x) : null, base = U.key(b0.x), tries = 0, k;
   var seen = M0.seen || (M0.seen = []); if (was && seen.indexOf(was) < 0) seen.push(was);          /* never numbers served before (7 Nov 2026, item 2) */
-  var ansOf = function(x){ try { return x && x.kind === 'nline' ? NL.keyText(NL.graphOf(x)) : x && x.kind === 'cgraph' ? CG.keyText(CG.graphOf(x)) : U.keyText && x && x.kind !== 'mc' ? String(U.keyText(x)) : null; } catch(e){ return null; } }, baseAns = ansOf(b0.x), k2, a2;
+  var ansOf = function(x){ try { return x && x.kind === 'nline' ? NL.keyText(NL.graphOf(x)) : x && x.kind === 'cgraph' ? CG.keyText(CG.graphOf(x)) : x && x.kind === 'lgraph' ? LG.keyText(x) : U.keyText && x && x.kind !== 'mc' ? String(U.keyText(x)) : null; } catch(e){ return null; } }, baseAns = ansOf(b0.x), k2, a2;
   /* never a disapproved kind (approvals.js, 8 Nov 2026): the draw goes on until the kind is approved (similarOk said one is) */
   do { s = randomSeed(); tries++; a2 = atPos(U.generate(s), b0.pos); k2 = a2.x; k = U.key(k2); } while ((famOff(a2.item) && tries < 400) || ((s === seed || k === base || k === was || (seen.indexOf(k) >= 0 && tries < 40) || (baseAns != null && ansOf(k2) === baseAns)) && tries < 60));
   if (famOff(a2.item)){ M0.n--; if (!M0.n && !M0.seed) delete S.more[baseId]; return; }
   seen.push(k); if (seen.length > 40) seen.shift();   /* never the same question again — nor the same answer (30 Oct 2026: a Hint that ended "5 tanks" was followed by a fresh one whose answer was 5) */
   M0.seed = s; save();
   mountExtra(b0); paintItem(b0);
-  var nid = baseId + 'x' + M0.n, inp = $('a' + nid) || document.querySelector('input[name="q' + nid + '"]') || $('nlp' + nid) || $('cgc' + nid);
+  var nid = baseId + 'x' + M0.n, inp = $('a' + nid) || document.querySelector('input[name="q' + nid + '"]') || $('nlp' + nid) || $('cgc' + nid) || $('lgg' + nid);
   var el = $('ag' + baseId); if (el && el.scrollIntoView) el.scrollIntoView({block: 'nearest'});
   if (inp) inp.focus({preventScroll: true});                                           /* [R1-2] */
 }
@@ -564,7 +690,7 @@ function check(id){
 var TAG = {right: '<span class="tag ok">✓ Correct</span>', form: '<span class="tag fm">Almost</span>', wrong: '<span class="tag no">✗ Not yet</span>', unread: '<span class="tag fm">Not counted yet</span>'};
 function flash(it, f){
   FLASH[it.id] = 1;
-  $('fb' + it.id).innerHTML = f.v === 'blank' ? '<div class="fbx"><p>' + (it.type === 'text' ? 'Type an answer first.' : it.type === 'nline' ? 'Tap the number line to place the point first.' : it.type === 'cgraph' ? 'Tap a mark on the circle to draw a line first.' : 'Pick an answer first.') + '</p></div>'
+  $('fb' + it.id).innerHTML = f.v === 'blank' ? '<div class="fbx"><p>' + (it.type === 'text' ? 'Type an answer first.' : it.type === 'nline' ? 'Tap the number line to place the point first.' : it.type === 'cgraph' ? 'Tap a mark on the circle to draw a line first.' : it.type === 'lgraph' ? 'Tap a point on the grid to start.' : 'Pick an answer first.') + '</p></div>'
     : '<div class="fbx"><p>' + TAG.unread + ' ' + (f.what[0] || '') + '</p></div>';
 }
 /* a choice's named misconception (7 Nov 2026, item 4; the survey after Diagnostic Questions: every distractor exposes one
@@ -604,11 +730,12 @@ function cardHtml(it, R, f){
 function keyHtml(it){
   if (it.type === 'nline') return NL.keyHtml(it.x);
   if (it.type === 'cgraph') return CG.keyHtml(it.x);
+  if (it.type === 'lgraph') return LG.keyHtml(it.x);
   if (it.type === 'mc') return '<b>' + LET[it.x.correct] + '.</b> ' + vOpt(it.x, it.x.correct);
   if (it.type === 'multi') return it.x.correct.map(function(k){ return '<b>' + LET[k] + '.</b> ' + vOpt(it.x, k); }).join('&nbsp;&nbsp; ');
   return it.x && it.x._ekey != null ? it.x._ekey : V.key(it.x);      /* a pinned test's tweaked key (teacher.js) */
 }
-function graphRungs(it){ return it.type === 'nline' ? NL.rungs(it.x) : it.type === 'cgraph' ? CG.rungs(it.x) : null; }   /* a graph to build: the kit's own rungs when the unit gives none */
+function graphRungs(it){ return it.type === 'nline' ? NL.rungs(it.x) : it.type === 'cgraph' ? CG.rungs(it.x) : it.type === 'lgraph' ? LG.rungs(it.x) : null; }   /* a graph to build: the kit's own rungs when the unit gives none */
 function solOf(it){ try { var a = authored(it); return a && a.steps ? a.steps : U.solution(it.x, it.type, ctxOf(it)) || (graphRungs(it) || {}).steps || null; } catch(e){ return (graphRungs(it) || {}).steps || null; } }
 function authored(it){ try { var a = U.rungs ? U.rungs(it.x, it.type, ctxOf(it)) || null : null; return a || graphRungs(it); } catch(e){ return graphRungs(it); } }
 function picOf(it){ try { return V.picture(it.x, it.type) || ''; } catch(e){ return ''; } }
@@ -642,7 +769,7 @@ function ruleOf(it){                                       /* the coach's rule f
   try {
     var probe = function(a){ var f = U.judge.text(it.x, a, ctxOf(it)); return f && f.rule || ''; };
     if (it.type === 'text'){ var nb = boxesOf(it.x), pr = function(v){ return nb ? nb.map(function(){ return v; }) : v; }; r = probe(pr('987654')) || probe(pr('-987654')) || probe(pr('0')); }
-    else if (it.type === 'nline' || it.type === 'cgraph') r = '';
+    else if (it.type === 'nline' || it.type === 'cgraph' || it.type === 'lgraph') r = '';
     else if (it.type === 'mc'){ for (var k = 0; k < it.x.opts.length && !r; k++) if (k !== it.x.correct){ var f = U.judge.mc(it.x, k); r = f && f.rule || ''; } }
     else { var g = U.judge.multi(it.x, [], 1); r = g && g.rule || ''; }
   } catch(e){}
@@ -731,7 +858,7 @@ function paintItem(it){
     btn.classList.toggle('go', R.v !== 'right' && !mo.querySelector('button.go')); }
   /* a right answer locks this question's own choices — not the "Try another" mounted inside its box (23 Oct 2026: a
      student who got a select-all right on her second try asked for another; it opened locked, and she could not touch it) */
-  if (it.type !== 'text' && it.type !== 'nline' && it.type !== 'cgraph') Array.prototype.forEach.call(host.querySelectorAll('.ch input'), function(x){ if (x.closest('[data-host]') === host) x.disabled = R.v === 'right'; });
+  if (it.type !== 'text' && it.type !== 'nline' && it.type !== 'cgraph' && it.type !== 'lgraph') Array.prototype.forEach.call(host.querySelectorAll('.ch input'), function(x){ if (x.closest('[data-host]') === host) x.disabled = R.v === 'right'; });
 }
 /* the test after Finish (exam.js): the site's verdicts, painted as Finish paints a part on "Like the real test" — right or not
    on the question's box, every box locked — and nothing more: no card, no key, no help */
@@ -759,7 +886,8 @@ function examDraw(seeds, fn, before){
 function paintChoices(it, R){
   if (it.type === 'nline') nlPaint(it);
   if (it.type === 'cgraph') cgPaint(it);
-  if (it.type === 'text' || it.type === 'nline' || it.type === 'cgraph') return;
+  if (it.type === 'lgraph') lgPaint(it);
+  if (it.type === 'text' || it.type === 'nline' || it.type === 'cgraph' || it.type === 'lgraph') return;
   it.x.opts.forEach(function(o, k){
     var ch = $('ch' + it.id + LET[k]); if (!ch) return; ch.classList.remove('picked-no', 'is-key');
     if (!R) return;
@@ -923,6 +1051,7 @@ keys.addEventListener('pointerdown', function(e){ var kb = e.target.closest && e
 keys.addEventListener('click', function(e){
   var kb = e.target.closest && e.target.closest('[data-k]'), lab = kb && kb.dataset.k, el = keys.target; if (!lab || !el || el.readOnly) return;
   var k = KEYPAD.filter(function(x){ return x.label === lab; })[0], ins = k.tpl ? '()/()' : k.ins ? k.ins(el.dataset.kind) : lab, at = k.tpl ? 1 : ins.length, a = el.selectionStart, b = el.selectionEnd;
+  if (k.set){ a = 0; b = el.value.length; }   /* a key that says set: true writes its text over the box's whole value (27 Nov 2026: Yes writes "yes", whatever was there) */
   if (a == null){ a = b = el.value.length; }
   el.value = el.value.slice(0, a) + ins + el.value.slice(b); el.focus(); try { el.setSelectionRange(a + at, a + at); } catch(x){}
   el.dispatchEvent(new Event('input', {bubbles: true}));
@@ -1152,6 +1281,7 @@ function restoreOne(it){
   else if (it.type === 'text'){ var el = $('a' + it.id); if (el){ el.value = a; setPreview(el); } }
   else if (it.type === 'nline') nlPaint(it);
   else if (it.type === 'cgraph') cgPaint(it);
+  else if (it.type === 'lgraph') lgPaint(it);
   else (it.type === 'mc' ? [a] : a).forEach(function(v){ var x = document.querySelector('input[name="q' + it.id + '"][value="' + v + '"]'); if (x) x.checked = true; });
 }
 function restore(){ ITEMS.forEach(restoreOne); }
@@ -1210,13 +1340,13 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden &&
    page marks with), shown first as a preview with its own Print button. With Português on, its lines print too. */
 function pq(d, qn){
   var it = d.it, h = '<div class="pq"><div class="pqh">' + qidHtml(qidOf(d.si, d.ii, it), 'pqid') + '<div class="stem"><b class="num">' + qn + '.</b><span class="st">' + V.stem(it) + '</span></div>' + fig(it) + '</div>';   /* the stem and its figure stay together; parts may go to the next page */
-  var line = function(p, lab){ return '<div class="line">' + (lab ? '<b class="lab">' + lab + '.</b>' : '') + '<span class="st">' + V.line(p) + '</span></div>'; };
+  var line = function(p, lab){ return '<div class="line">' + (lab ? '<b class="lab">' + lab + '.</b>' : '') + '<span class="st">' + (p.kind === 'lgraph' ? lgLine(p) : V.line(p)) + '</span></div>'; };
   var blank = function(p){ var u = V.unit(p), pre = V.pre(p), B = boxesOf(p);
     if (B) return '<div class="pans pboxes"><span class="pal bt">Answer:</span> ' + B.map(function(x){ return '<span class="pbx">' + (x.pre ? '<span class="pre">' + x.pre + '</span>' : '') + '<span class="pblank"></span>' + (x.unit ? ' <span class="unit">' + x.unit + '</span>' : '') + '</span>'; }).join(' ') + '</div><div class="pwork"></div>';   /* a blank per box, each with its label */
     return '<div class="pans"><span class="pal bt">Answer:</span> ' + (pre ? '<span class="pre">' + pre + '</span>' : '') + (V.blank ? V.blank(p) || '<span class="pblank"></span>' : '<span class="pblank"></span>') + (u ? ' <span class="unit">' + esc(u) + '</span>' : '') + '</div><div class="pwork"></div>'; };
   var choices = function(x){ return '<div class="pchoices">' + x.opts.map(function(o, k){ return '<div class="pch"><span class="pbox' + (it.type === 'multi' ? ' sq' : '') + '"></span><span class="cl">' + LET[k] + '.</span><span class="cv">' + V.opt(x, k) + '</span></div>'; }).join('') + '</div>'; };
-  if (it.type === 'parts') it.parts.forEach(function(p, pi){ if (d.keep && !d.keep[pi]) return; h += '<div class="ppart">' + line(p, p.label) + (p.kind === 'mc' ? choices(p) : p.kind === 'nline' ? NL.blankHtml(p) : p.kind === 'cgraph' ? CG.blankHtml(p) : blank(p)) + '</div>'; });
-  else if (it.type === 'solo') h += '<div class="ppart">' + (it.part.kind === 'nline' ? line(it.part, '') + NL.blankHtml(it.part) : it.part.kind === 'cgraph' ? line(it.part, '') + CG.blankHtml(it.part) : blank(it.part)) + '</div>';
+  if (it.type === 'parts') it.parts.forEach(function(p, pi){ if (d.keep && !d.keep[pi]) return; h += '<div class="ppart">' + line(p, p.label) + (p.kind === 'mc' ? choices(p) : p.kind === 'nline' ? NL.blankHtml(p) : p.kind === 'cgraph' ? CG.blankHtml(p) : p.kind === 'lgraph' ? LG.blankHtml(p) : blank(p)) + '</div>'; });
+  else if (it.type === 'solo') h += '<div class="ppart">' + (it.part.kind === 'nline' ? line(it.part, '') + NL.blankHtml(it.part) : it.part.kind === 'cgraph' ? line(it.part, '') + CG.blankHtml(it.part) : it.part.kind === 'lgraph' ? line(it.part, '') + LG.blankHtml(it.part) : blank(it.part)) + '</div>';
   else h += '<div class="ppart">' + choices(it) + '</div>';
   return h + '</div>';
 }
@@ -1243,6 +1373,7 @@ function yourAnswer(it){
   if (it.type === 'text') return a == null || String(a).trim() === '' ? '' : esc(a);
   if (it.type === 'nline') return NL.empty(a) ? '' : NL.svg(it.x, a, {mode: 'key', cls: 'nl-small'}) + '<span class="nlkw">' + esc(NL.say(it.x, a)) + '</span>';
   if (it.type === 'cgraph') return CG.empty(it.x, a) ? '' : '<span class="cgkey">' + CG.svg(it.x, a, {mode: 'key', degs: false, cls: 'cg-small'}) + '<span class="cgkw">' + esc(CG.say(it.x, a)) + '</span></span>';
+  if (it.type === 'lgraph') return LG.empty(it.x, a) ? '' : '<span class="lgkey">' + LG.svg(it.x, a, {mode: 'key', cls: 'lg-small'}) + '<span class="lgkw">' + esc(LG.say(it.x, a)) + '</span></span>';   /* the student's own points and line */
   if (it.type === 'mc') return a == null ? '' : '<b>' + LET[+a] + '.</b> ' + V.opt(it.x, +a);
   return (a || []).map(function(k){ return '<b>' + LET[+k] + '.</b> ' + V.opt(it.x, +k); }).join('; ');
 }
@@ -1300,7 +1431,7 @@ function collect(){                                        /* the items of DS, a
    (_est), a part's line (_eln), a part's key (_ekey), a choice's words (_eopt); teacher.js has cleaned them to the kit's own markup.
    Everything else is the unit's. Only the items of a pinned form ever carry them. */
 function vStem(it){ return it && it._est != null ? it._est : V.stem(it); }
-function vLine(p){ return p && p._eln != null ? p._eln : V.line(p); }
+function vLine(p){ if (p && p._eln != null) return p._eln; var l = V.line(p); return p && p.kind === 'lgraph' && !l ? LG.INSTR : l; }
 function vOpt(x, k){ return x && x._eopt && x._eopt[k] != null ? x._eopt[k] : V.opt(x, k); }
 /* ---- a set number is a promise (Croix, 14 Nov 2026: "ensure all the test codes are valid and accurate. Harden that system
    across the whole project" — the set numbers on the keys, which reopen a test's exact questions and answers).
@@ -1318,7 +1449,7 @@ function checkCode(s){ var n = K.fnv1a(s), o = ''; for (var i = 0; i < 5; i++){ 
 function setCheck(){
   return checkCode(U.id + '#' + U.contentVersion + '#' + ITEMS.map(function(it){
     var x = it.x, a;
-    try { a = it.type === 'nline' ? NL.keyText(NL.graphOf(x)) : it.type === 'cgraph' ? CG.keyText(CG.graphOf(x)) : it.type === 'mc' ? 'c:' + vOpt(x, x.correct) : it.type === 'multi' ? 'm:' + x.correct.map(function(k){ return vOpt(x, k); }).join('|') : x._ekey != null ? x._ekey : V.key(x); }
+    try { a = it.type === 'nline' ? NL.keyText(NL.graphOf(x)) : it.type === 'cgraph' ? CG.keyText(CG.graphOf(x)) : it.type === 'lgraph' ? LG.keyText(x) : it.type === 'mc' ? 'c:' + vOpt(x, x.correct) : it.type === 'multi' ? 'm:' + x.correct.map(function(k){ return vOpt(x, k); }).join('|') : x._ekey != null ? x._ekey : V.key(x); }
     catch(e){ a = '?'; }
     return U.key(x) + '=' + a + (it.item && it.item._est != null ? '~' + it.item._est : '') + (x._eln != null ? '~' + x._eln : '');
   }).join(';'));
@@ -1361,6 +1492,10 @@ function mcOf(p){
       var gs = CG.choices(p, U.choices(p) || []); if (!gs) return null;
       all = gs.map(function(x){ return '<span class="pcgc">' + CG.svg(p, x, {mode: 'key', degs: false}) + '</span>'; });
       tag = CG.keyText(CG.graphOf(p));
+    } else if (p.kind === 'lgraph'){                         /* a line to graph (27 Nov 2026): four graphs — the key, the unit's named mistakes, else the kit's — each a line alone */
+      var ls = LG.choices(p, U.choices(p) || []); if (!ls) return null;
+      all = ls.map(function(l){ return '<span class="plgc">' + LG.svg(p, null, {mode: 'key', line: l, cls: 'lg-choice'}) + '</span>'; });
+      tag = LG.keyText(p);
     } else {
       var key = p._ekey != null ? p._ekey : V.key(p), seen = [mcSame(key)], wrong = [];
       (U.choices(p) || []).forEach(function(h){ var t = typeof h === 'string' ? mcSame(h) : ''; if (!t || seen.indexOf(t) >= 0 || wrong.length >= 3) return; seen.push(t); wrong.push(h); });
@@ -1369,19 +1504,19 @@ function mcOf(p){
     }
   } catch(e){ return null; }
   var ord = mcOrder(4, String(U.key(p)) + '|' + (p.label || '') + '|' + tag);
-  return {opts: ord.map(function(k){ return all[k]; }), correct: ord.indexOf(0), nline: p.kind === 'nline' || p.kind === 'cgraph', cgraph: p.kind === 'cgraph'};
+  return {opts: ord.map(function(k){ return all[k]; }), correct: ord.indexOf(0), nline: p.kind === 'nline' || p.kind === 'cgraph' || p.kind === 'lgraph', cgraph: p.kind === 'cgraph', lgraph: p.kind === 'lgraph'};
 }
 function mcChoices(p){                                      /* a part's four choices on the paper, or '' when it stays as written */
   var m = ALLMC ? mcOf(p) : null; if (!m) return '';
-  return (m.nline ? '' : '<div class="pwork pwmc"></div>') + '<div class="pchoices pmc ' + (m.nline ? 'pgr' + (m.cgraph ? ' pcg4' : '') : 'p2') + '">' + m.opts.map(function(o, k){ return '<div class="pch"><span class="pbox"></span><span class="cl">' + LET[k] + '.</span><span class="cv">' + o + '</span></div>'; }).join('') + '</div>';
+  return (m.nline ? '' : '<div class="pwork pwmc"></div>') + '<div class="pchoices pmc ' + (m.nline ? 'pgr' + (m.cgraph ? ' pcg4' : m.lgraph ? ' plg4' : '') : 'p2') + '">' + m.opts.map(function(o, k){ return '<div class="pch"><span class="pbox"></span><span class="cl">' + LET[k] + '.</span><span class="cv">' + o + '</span></div>'; }).join('') + '</div>';
 }
 /* a number line to graph that prints as four graphs asks for a choice, not a drawing (Croix, 14 Nov 2026: on the all-multiple-
    choice paper "Graph the solution" is wrong where the student is choosing); a line the teacher edited on a pinned form is his */
 var MC_GRAPH_LINE = 'Which graph shows the solution?';
-function mcLine(p){ return p && (p.kind === 'nline' || p.kind === 'cgraph') && p._eln == null && mcChoices(p) ? (V.mcLine ? V.mcLine(p) : p.kind === 'cgraph' ? CG.MC_LINE : MC_GRAPH_LINE) : vLine(p); }
+function mcLine(p){ return p && (p.kind === 'nline' || p.kind === 'cgraph' || p.kind === 'lgraph') && p._eln == null && mcChoices(p) ? (V.mcLine ? V.mcLine(p) : p.kind === 'cgraph' ? CG.MC_LINE : p.kind === 'lgraph' ? LG.MC_LINE : MC_GRAPH_LINE) : vLine(p); }
 function mcKey(it){                                         /* its row on the key: the letter, then the answer */
-  var m = ALLMC && (it.type === 'text' || it.type === 'nline' || it.type === 'cgraph') ? mcOf(it.x) : null;
-  return m ? '<b>' + LET[m.correct] + '.</b> ' + (m.cgraph ? CG.keyHtml(it.x) : m.nline ? NL.keyHtml(it.x) : m.opts[m.correct]) : '';
+  var m = ALLMC && (it.type === 'text' || it.type === 'nline' || it.type === 'cgraph' || it.type === 'lgraph') ? mcOf(it.x) : null;
+  return m ? '<b>' + LET[m.correct] + '.</b> ' + (m.cgraph ? CG.keyHtml(it.x) : m.lgraph ? LG.keyHtml(it.x) : m.nline ? NL.keyHtml(it.x) : m.opts[m.correct]) : '';
 }
 /* A printed test form — a ruling-49 test or a make-up — has the paper's shape (A7 Unit 6's review, 25 Oct 2026): the points
    on the head, on every section and on every part; the show-your-work and follow-through lines the paper prints (from the
@@ -1393,8 +1528,8 @@ function pqTest(d, qn){
   var h = '<div class="pq"' + (d.k != null ? ' data-k="' + d.k + '"' : '') + '><div class="pqh">' + qidHtml(qidOf(d.si, d.ii, it), 'pqid') + '<div class="stem"><b class="num">' + qn + '.</b><span class="st">' + vStem(it) + '</span>' + (it.type === 'parts' ? '' : one) + '</div>' + fig(it) + '</div>';
   var line = function(p, lab){ return '<div class="line">' + (lab ? '<b class="lab">' + lab + '.</b>' : '') + '<span class="st">' + mcLine(p) + '</span>' + one + '</div>'; };
   var choices = function(x){ return '<div class="pchoices">' + x.opts.map(function(o, k){ return '<div class="pch"><span class="pbox' + (it.type === 'multi' ? ' sq' : '') + '"></span><span class="cl">' + LET[k] + '.</span><span class="cv">' + vOpt(x, k) + '</span></div>'; }).join('') + '</div>'; };
-  if (it.type === 'parts') it.parts.forEach(function(p, pi){ if (d.keep && !d.keep[pi]) return; h += '<div class="ppart" data-p="' + pi + '">' + line(p, p.label) + (p.kind === 'mc' ? choices(p) : mcChoices(p) || (p.kind === 'nline' ? NL.blankHtml(p) : p.kind === 'cgraph' ? CG.blankHtml(p) : '<div class="pwork"></div>')) + '</div>'; });
-  else if (it.type === 'solo') h += '<div class="ppart" data-p="0">' + (it.part.kind === 'nline' ? '<div class="line"><span class="st">' + mcLine(it.part) + '</span></div>' + (mcChoices(it.part) || NL.blankHtml(it.part)) : it.part.kind === 'cgraph' ? '<div class="line"><span class="st">' + mcLine(it.part) + '</span></div>' + (mcChoices(it.part) || CG.blankHtml(it.part)) : mcChoices(it.part) || '<div class="pwork"></div>') + '</div>';
+  if (it.type === 'parts') it.parts.forEach(function(p, pi){ if (d.keep && !d.keep[pi]) return; h += '<div class="ppart" data-p="' + pi + '">' + line(p, p.label) + (p.kind === 'mc' ? choices(p) : mcChoices(p) || (p.kind === 'nline' ? NL.blankHtml(p) : p.kind === 'cgraph' ? CG.blankHtml(p) : p.kind === 'lgraph' ? LG.blankHtml(p) : '<div class="pwork"></div>')) + '</div>'; });
+  else if (it.type === 'solo') h += '<div class="ppart" data-p="0">' + (it.part.kind === 'nline' ? '<div class="line"><span class="st">' + mcLine(it.part) + '</span></div>' + (mcChoices(it.part) || NL.blankHtml(it.part)) : it.part.kind === 'cgraph' ? '<div class="line"><span class="st">' + mcLine(it.part) + '</span></div>' + (mcChoices(it.part) || CG.blankHtml(it.part)) : it.part.kind === 'lgraph' ? '<div class="line"><span class="st">' + mcLine(it.part) + '</span></div>' + (mcChoices(it.part) || LG.blankHtml(it.part)) : mcChoices(it.part) || '<div class="pwork"></div>') + '</div>';
   else h += '<div class="ppart" data-p="0">' + choices(it) + '</div>';
   return h + '</div>';
 }
@@ -1469,12 +1604,12 @@ function pinnedForm(secs, o){
 /* a question as students see it, with nothing to answer: its words, its figure, each part's line, its choices, a number line
    to graph on; and its answer, part by part */
 function sampleOf(it){
-  var lineOf = function(p, lab){ return '<div class="line">' + (lab ? '<b class="lab">' + lab + '.</b>' : '') + '<span class="st">' + V.line(p) + '</span></div>'; };
+  var lineOf = function(p, lab){ return '<div class="line">' + (lab ? '<b class="lab">' + lab + '.</b>' : '') + '<span class="st">' + (p.kind === 'lgraph' ? lgLine(p) : V.line(p)) + '</span></div>'; };
   var chs = function(x, multi){ return '<div class="choices">' + x.opts.map(function(o, k){ return '<div class="ch"><span class="box' + (multi ? ' sq' : '') + '"></span><span class="cl">' + LET[k] + '.</span><span class="cv">' + V.opt(x, k) + '</span></div>'; }).join('') + '</div>'; };
-  var nl = function(p){ return p.kind === 'cgraph' ? '<div class="cgw">' + CG.svg(p, null, {mode: 'blank'}) + '</div>' : '<div class="nlw">' + NL.svg(p, null, {mode: 'blank'}) + '</div>'; };
+  var nl = function(p){ return p.kind === 'cgraph' ? '<div class="cgw">' + CG.svg(p, null, {mode: 'blank'}) + '</div>' : p.kind === 'lgraph' ? '<div class="lgw">' + LG.svg(p, null, {mode: 'blank'}) + '</div>' : '<div class="nlw">' + NL.svg(p, null, {mode: 'blank'}) + '</div>'; };
   var h = '<div class="stem"><span class="st">' + V.stem(it) + '</span></div>' + fig(it), keys = [];
-  if (it.type === 'parts') it.parts.forEach(function(p){ h += '<div class="prt' + (p.kind === 'mc' ? ' mcp' : p.kind === 'nline' ? ' nlp' : p.kind === 'cgraph' ? ' cgp' : '') + '">' + lineOf(p, p.label) + (p.kind === 'mc' ? chs(p, false) : p.kind === 'nline' || p.kind === 'cgraph' ? nl(p) : '') + '</div>'; keys.push({lab: p.label, key: keyHtml({type: textType(p), x: p})}); });
-  else if (it.type === 'solo'){ if (it.part.kind === 'nline' || it.part.kind === 'cgraph') h += '<div class="prt ' + (it.part.kind === 'cgraph' ? 'cgp' : 'nlp') + ' solo">' + lineOf(it.part, '') + nl(it.part) + '</div>'; keys.push({lab: '', key: keyHtml({type: textType(it.part), x: it.part})}); }
+  if (it.type === 'parts') it.parts.forEach(function(p){ h += '<div class="prt' + (p.kind === 'mc' ? ' mcp' : p.kind === 'nline' ? ' nlp' : p.kind === 'cgraph' ? ' cgp' : p.kind === 'lgraph' ? ' lgp' : '') + '">' + lineOf(p, p.label) + (p.kind === 'mc' ? chs(p, false) : p.kind === 'nline' || p.kind === 'cgraph' || p.kind === 'lgraph' ? nl(p) : '') + '</div>'; keys.push({lab: p.label, key: keyHtml({type: textType(p), x: p})}); });
+  else if (it.type === 'solo'){ if (it.part.kind === 'nline' || it.part.kind === 'cgraph' || it.part.kind === 'lgraph') h += '<div class="prt ' + (it.part.kind === 'cgraph' ? 'cgp' : it.part.kind === 'lgraph' ? 'lgp' : 'nlp') + ' solo">' + lineOf(it.part, '') + nl(it.part) + '</div>'; keys.push({lab: '', key: keyHtml({type: textType(it.part), x: it.part})}); }
   else { h += '<div class="mcp">' + chs(it, it.type === 'multi') + '</div>'; keys.push({lab: '', key: keyHtml({type: it.type === 'multi' ? 'multi' : 'mc', x: it})}); }
   return {html: h, keys: keys};
 }

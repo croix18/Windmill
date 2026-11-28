@@ -39,7 +39,9 @@ const LSHOTS = arg('--lshots', ''), SHEETS = +arg('--sheets', 12), WHOLE = proce
 const U = require(path.join(dir, 'unit.js')), cfg = JSON.parse(fs.readFileSync(path.join(dir, 'unit.json'), 'utf8'));
 const P = require(path.join(KIT, 'pack.js')), SV = require(path.join(KIT, 'exam', 'server.js')), NLK = require(path.join(KIT, 'nline.js'));
 const CGF = require('./cgraph.js'), CG = CGF.CG, { Judge } = require(path.join(KIT, 'judge.js'));
-const J = Judge({ U, V: U.view, K: require(path.join(KIT, 'core.js')), NL: NLK, CG });
+const LGF = require('./lgraph.js'), LG = LGF.LG;                  /* a line on a grid (27 Nov 2026) */
+const { wrongKey } = require('./boxes.js');                         /* a wrong answer in a part with boxes: its first number box plus 1 (27 Nov 2026) */
+const J = Judge({ U, V: U.view, K: require(path.join(KIT, 'core.js')), NL: NLK, CG, LG });
 const m = /^([a-z]+\d+)u(\d+)$/.exec(U.id), COURSE = m[1], UNIT = +m[2];
 const TESTFILE = fs.readdirSync(dir).find(f => / Test\.html$/.test(f) && !/Practice Test\.html$/.test(f));
 const TEACHER = path.join(dir, 'teacher', 'preview.html');
@@ -460,7 +462,7 @@ function checkPub(f, WL) {
   pool.forEach(f => checkPub(f, WL));
   /* the practice page's judge, in the teacher copy (ui.js's judge.js, as Finish uses it on "Like the real test") */
   const pageScore = (privs, ans) => fr.evaluate(([privs, ans]) => {
-    const J = Kit.Judge({ U: window.Unit, V: Unit.view, K: Kit, NL: Kit.NL, CG: Kit.CG }), items = privs.map(t => Kit.unpack(t)), at = {}, v = [];
+    const J = Kit.Judge({ U: window.Unit, V: Unit.view, K: Kit, NL: Kit.NL, CG: Kit.CG, LG: Kit.LG }), items = privs.map(t => Kit.unpack(t)), at = {}, v = [];
     items.forEach((it, i) => { at[it.id] = i; });
     items.forEach((it, i) => { const ctx = it.sib ? { prev: ans[it.sib], prevPart: it.sibPart, prevOk: v[at[it.sib]] === 'right', aShown: it.aShown, extra: false, mode: 'test' } : { aShown: it.aShown, extra: false, mode: 'test' };
       v.push(J.atFinish(it, ans[it.id], ctx, 0).v); });
@@ -494,12 +496,12 @@ function checkPub(f, WL) {
   ok('the same sheet: ' + same + ' of ' + seeds.length + ' tests, every question card the teacher copy\'s HTML (normalized: the pager\'s pg-on)');
 
   /* 3. nothing to steal */
-  const page = fs.readFileSync(path.join(dir, TESTFILE), 'utf8'), kitText = ['core.js', 'nline.js', 'cgraph.js', 'judge.js', 'pager.js', 'scratch.js', 'ui.js', 'calc.js', 'tex.js', 'exam_unit.js', 'trace.js', 'proctor.js', 'exam.js'].map(f => fs.readFileSync(path.join(KIT, f), 'utf8')).join('');
+  const page = fs.readFileSync(path.join(dir, TESTFILE), 'utf8'), kitText = ['core.js', 'nline.js', 'cgraph.js', 'lgraph.js', 'judge.js', 'pager.js', 'scratch.js', 'ui.js', 'calc.js', 'tex.js', 'exam_unit.js', 'trace.js', 'proctor.js', 'exam.js'].map(f => fs.readFileSync(path.join(KIT, f), 'utf8')).join('');
   let lines = 0; cfg.scripts.forEach(s => fs.readFileSync(path.join(dir, s), 'utf8').split('\n').forEach(l => { const t = l.trim(); if (t.length >= 40 && !/^(\/\*|\*|\/\/)/.test(t) && kitText.indexOf(t) < 0) { lines++; if (page.indexOf(t) >= 0) fail('the test page holds a line of ' + s + ': ' + t.slice(0, 60)); } }));
-  let own = page; ['core.js', 'nline.js', 'cgraph.js', 'judge.js', 'pager.js', 'scratch.js', 'ui.js', 'calc.js', 'tex.js', 'exam_unit.js', 'trace.js', 'proctor.js', 'exam.js', 'vendor/katex/katex.min.js'].forEach(f => { own = own.split(fs.readFileSync(path.join(KIT, f), 'utf8')).join(''); });
+  let own = page; ['core.js', 'nline.js', 'cgraph.js', 'lgraph.js', 'judge.js', 'pager.js', 'scratch.js', 'ui.js', 'calc.js', 'tex.js', 'exam_unit.js', 'trace.js', 'proctor.js', 'exam.js', 'vendor/katex/katex.min.js'].forEach(f => { own = own.split(fs.readFileSync(path.join(KIT, f), 'utf8')).join(''); });
   if (/window\.Unit\s*=\s*\{|Unit\.judge|keyText\s*:|solution\s*:|walk\s*:/.test(own)) fail('the test page defines a unit or a judge of its own');
   const stub = await (async () => { const c = await ctxOf(), p = watch(await c.newPage()); await p.goto(base + TPATH);
-    const r = await p.evaluate(f => { const u = Kit.ExamUnit.make(f.pub), J = Kit.ExamUnit.judge(Kit.Judge({ U: u, V: u.view, K: Kit, NL: Kit.NL, CG: Kit.CG })); let refused = 0; ['judge', 'atFinish'].forEach(k => { try { J[k]({ type: 'text', x: {} }, '1', {}, 0); } catch (e) { refused++; } });
+    const r = await p.evaluate(f => { const u = Kit.ExamUnit.make(f.pub), J = Kit.ExamUnit.judge(Kit.Judge({ U: u, V: u.view, K: Kit, NL: Kit.NL, CG: Kit.CG, LG: Kit.LG })); let refused = 0; ['judge', 'atFinish'].forEach(k => { try { J[k]({ type: 'text', x: {} }, '1', {}, 0); } catch (e) { refused++; } });
       return { keys: Object.keys(u), view: Object.keys(u.view), refused }; }, pool[0]); await c.close(); return r; })();
   ['judge', 'solution', 'walk', 'key', 'keyText', 'rungs', 'choices', 'readNum', 'numOk'].forEach(k => { if (stub.keys.indexOf(k) >= 0) fail('the stub unit has ' + k); });
   if (stub.view.indexOf('key') >= 0) fail('the stub\'s view has key'); if (stub.refused !== 2) fail('the stub\'s judge judged');
@@ -550,7 +552,7 @@ function checkPub(f, WL) {
         await p.waitForFunction(i => !(document.getElementById('rd' + i) || {}).textContent, id, { timeout: 8000 }).catch(() => fail(id + ': “Can’t read this yet” stayed after the key'));
         return;
       }
-      return put(vr === 'key' ? keys : vr === 'wrong' ? keys.map(() => '987654') : keys.map(eqForm));
+      return put(vr === 'key' ? keys : vr === 'wrong' ? (B ? wrongKey(keys) : keys.map(() => '987654')) : keys.map(eqForm));
     }
     if (it.type === 'nline') {
       const g = NLK.graphOf(x), Sp = NLK.spec(x), i = NLK.idx(Sp, g.c), w = vr === 'wrong' ? { c: NLK.kstr(NLK.val(Sp, i < Sp.n ? i + 1 : i - 1)), closed: g.closed, dir: g.dir } : g, j = NLK.idx(Sp, w.c);
@@ -560,6 +562,7 @@ function checkPub(f, WL) {
       return;
     }
     if (it.type === 'cgraph') { const k = CG.graphOf(x); return CGF.fill(p, id, x, vr === 'wrong' ? CGF.wrong(x) : vr === 'equiv' ? k.slice().reverse() : k); }
+    if (it.type === 'lgraph') { const k = LG.keyAns(x); return LGF.fill(p, id, x, vr === 'wrong' ? LGF.wrong(x) : vr === 'equiv' ? k.slice().reverse() : k); }
     const n = (x.opts || []).length || 4, C = it.type === 'multi' ? x.correct : [x.correct], badk = []; for (let k = 0; k < n; k++) if (C.indexOf(k) < 0) badk.push(k);
     for (const k of (vr === 'wrong' ? [badk[0]] : C)) await p.evaluate(([q, k]) => document.querySelector('#paper input[name="q' + q + '"][value="' + k + '"]').click(), [id, k]);
   }
@@ -594,10 +597,11 @@ function checkPub(f, WL) {
         /* the paper as HTML, its previews and readouts emptied (they come again from the site) and each tag's attributes in one order
            (a reload sets them afresh, an answer set them one by one) and an emptied style dropped; a circle graph's keyboard cursor
            (aria-valuenow, aria-valuetext) its sector picker's place (.cgpk), its selected sector (.cgsel) and so which name is checked, its cursor, ghost and ring are where the hand was, not the answer, and starts at 0° on a reload as on the practice page;
+           a line on a grid's cursor, ghost and the cursor's words likewise (27 Nov 2026);
            the set's saved answers are compared as well */
-        const before = await p.evaluate(() => ({ html: (() => { const c = document.getElementById('paper').cloneNode(true); c.querySelectorAll('.pv, .rd').forEach(e => { e.innerHTML = ''; }); c.querySelectorAll('.cgc, .cgpk').forEach(e => { e.removeAttribute('aria-valuenow'); e.removeAttribute('aria-valuetext'); if (e.classList.contains('cgpk')) e.textContent = ''; }); c.querySelectorAll('.cgsel').forEach(e => e.removeAttribute('d')); c.querySelectorAll('[data-cgn]').forEach(e => ['aria-checked', 'class', 'aria-label', 'tabindex'].forEach(k => e.removeAttribute(k))); c.querySelectorAll('.cgcur, .cggh, .cgring').forEach(e => { e.innerHTML = ''; ['transform', 'cx', 'cy', 'd', 'class'].forEach(k => k !== 'class' && e.removeAttribute(k)); }); c.querySelectorAll('*').forEach(e => { const a = Array.prototype.map.call(e.attributes, x => [x.name, x.value]).sort((x, y) => x[0] < y[0] ? -1 : 1); a.forEach(x => e.removeAttribute(x[0])); a.forEach(x => { if (!(x[0] === 'style' && !x[1])) e.setAttribute(x[0], x[1]); }); }); return c.innerHTML.replace(/ pg-on/g, ''); })(), vals: Array.prototype.map.call(document.querySelectorAll('#paper input[type=text]'), e => e.value).concat([JSON.stringify(Object.keys(localStorage).filter(k => /\.set\..*\.all$/.test(k)).map(k => JSON.parse(localStorage.getItem(k)).ans))]), map: Array.prototype.map.call(document.querySelectorAll('#pgGrid button'), b => b.className.split(/\s+/).filter(Boolean).sort().join(' ')) }));
+        const before = await p.evaluate(() => ({ html: (() => { const c = document.getElementById('paper').cloneNode(true); c.querySelectorAll('.pv, .rd').forEach(e => { e.innerHTML = ''; }); c.querySelectorAll('.cgc, .cgpk').forEach(e => { e.removeAttribute('aria-valuenow'); e.removeAttribute('aria-valuetext'); if (e.classList.contains('cgpk')) e.textContent = ''; }); c.querySelectorAll('.cgsel').forEach(e => e.removeAttribute('d')); c.querySelectorAll('[data-cgn]').forEach(e => ['aria-checked', 'class', 'aria-label', 'tabindex'].forEach(k => e.removeAttribute(k))); c.querySelectorAll('.cgcur, .cggh, .cgring, .lgcur, .lggh').forEach(e => { e.innerHTML = ''; ['transform', 'cx', 'cy', 'd', 'class'].forEach(k => k !== 'class' && e.removeAttribute(k)); }); c.querySelectorAll('[id^=lgk]').forEach(e => { e.textContent = ''; }); c.querySelectorAll('*').forEach(e => { const a = Array.prototype.map.call(e.attributes, x => [x.name, x.value]).sort((x, y) => x[0] < y[0] ? -1 : 1); a.forEach(x => e.removeAttribute(x[0])); a.forEach(x => { if (!(x[0] === 'style' && !x[1])) e.setAttribute(x[0], x[1]); }); }); return c.innerHTML.replace(/ pg-on/g, ''); })(), vals: Array.prototype.map.call(document.querySelectorAll('#paper input[type=text]'), e => e.value).concat([JSON.stringify(Object.keys(localStorage).filter(k => /\.set\..*\.all$/.test(k)).map(k => JSON.parse(localStorage.getItem(k)).ans))]), map: Array.prototype.map.call(document.querySelectorAll('#pgGrid button'), b => b.className.split(/\s+/).filter(Boolean).sort().join(' ')) }));
         await p.reload(); await p.waitForSelector('#pgQ'); await p.click('#exBackIn');   /* a reload is a leaving (proctor.js): Back to the test */
-        const after = await p.evaluate(() => ({ html: (() => { const c = document.getElementById('paper').cloneNode(true); c.querySelectorAll('.pv, .rd').forEach(e => { e.innerHTML = ''; }); c.querySelectorAll('.cgc, .cgpk').forEach(e => { e.removeAttribute('aria-valuenow'); e.removeAttribute('aria-valuetext'); if (e.classList.contains('cgpk')) e.textContent = ''; }); c.querySelectorAll('.cgsel').forEach(e => e.removeAttribute('d')); c.querySelectorAll('[data-cgn]').forEach(e => ['aria-checked', 'class', 'aria-label', 'tabindex'].forEach(k => e.removeAttribute(k))); c.querySelectorAll('.cgcur, .cggh, .cgring').forEach(e => { e.innerHTML = ''; ['transform', 'cx', 'cy', 'd', 'class'].forEach(k => k !== 'class' && e.removeAttribute(k)); }); c.querySelectorAll('*').forEach(e => { const a = Array.prototype.map.call(e.attributes, x => [x.name, x.value]).sort((x, y) => x[0] < y[0] ? -1 : 1); a.forEach(x => e.removeAttribute(x[0])); a.forEach(x => { if (!(x[0] === 'style' && !x[1])) e.setAttribute(x[0], x[1]); }); }); return c.innerHTML.replace(/ pg-on/g, ''); })(), vals: Array.prototype.map.call(document.querySelectorAll('#paper input[type=text]'), e => e.value).concat([JSON.stringify(Object.keys(localStorage).filter(k => /\.set\..*\.all$/.test(k)).map(k => JSON.parse(localStorage.getItem(k)).ans))]), map: Array.prototype.map.call(document.querySelectorAll('#pgGrid button'), b => b.className.split(/\s+/).filter(Boolean).sort().join(' ')) }));
+        const after = await p.evaluate(() => ({ html: (() => { const c = document.getElementById('paper').cloneNode(true); c.querySelectorAll('.pv, .rd').forEach(e => { e.innerHTML = ''; }); c.querySelectorAll('.cgc, .cgpk').forEach(e => { e.removeAttribute('aria-valuenow'); e.removeAttribute('aria-valuetext'); if (e.classList.contains('cgpk')) e.textContent = ''; }); c.querySelectorAll('.cgsel').forEach(e => e.removeAttribute('d')); c.querySelectorAll('[data-cgn]').forEach(e => ['aria-checked', 'class', 'aria-label', 'tabindex'].forEach(k => e.removeAttribute(k))); c.querySelectorAll('.cgcur, .cggh, .cgring, .lgcur, .lggh').forEach(e => { e.innerHTML = ''; ['transform', 'cx', 'cy', 'd', 'class'].forEach(k => k !== 'class' && e.removeAttribute(k)); }); c.querySelectorAll('[id^=lgk]').forEach(e => { e.textContent = ''; }); c.querySelectorAll('*').forEach(e => { const a = Array.prototype.map.call(e.attributes, x => [x.name, x.value]).sort((x, y) => x[0] < y[0] ? -1 : 1); a.forEach(x => e.removeAttribute(x[0])); a.forEach(x => { if (!(x[0] === 'style' && !x[1])) e.setAttribute(x[0], x[1]); }); }); return c.innerHTML.replace(/ pg-on/g, ''); })(), vals: Array.prototype.map.call(document.querySelectorAll('#paper input[type=text]'), e => e.value).concat([JSON.stringify(Object.keys(localStorage).filter(k => /\.set\..*\.all$/.test(k)).map(k => JSON.parse(localStorage.getItem(k)).ans))]), map: Array.prototype.map.call(document.querySelectorAll('#pgGrid button'), b => b.className.split(/\s+/).filter(Boolean).sort().join(' ')) }));
         if (newest().id !== t.id) fail('the reload started another test');
         if (JSON.stringify(after.vals) !== JSON.stringify(before.vals)) fail('the answers after a reload are not the same');
         if (JSON.stringify(after.map) !== JSON.stringify(before.map)) fail('the map (answered, flagged) after a reload: ' + JSON.stringify(after.map) + ' was ' + JSON.stringify(before.map));
@@ -948,7 +952,7 @@ function checkPub(f, WL) {
     if (!LS) return fail('lesson tests: the teacher copy never said its lessons');
     if (JSON.stringify(LS) !== JSON.stringify(BX.lessons)) fail('lesson tests: the bundle\'s lessons ' + JSON.stringify(BX.lessons).slice(0, 200) + ' are not the teacher copy\'s ' + JSON.stringify(LS).slice(0, 200));
     if (!LS.length) { if (BX.UL !== null) fail('lesson tests: no lessons, but the bundle has a UL'); return ok('lesson tests: this unit has no lesson bank (the copy says lessons [], the bundle UL null)'); }
-    const JL = Judge({ U: BX.UL, V: BX.UL.view, K: require(path.join(KIT, 'core.js')), NL: NLK, CG });
+    const JL = Judge({ U: BX.UL, V: BX.UL.view, K: require(path.join(KIT, 'core.js')), NL: NLK, CG, LG });
     ok('lesson tests: ' + LS.length + ' lessons, the copy\'s and the bundle\'s the same, in the plan\'s order: ' + LS.map(l => l.code).join(', '));
     /* the forms of every lesson, drawn in the hidden teacher copy and sent to the stand-in */
     const PER = 3, t0 = Date.now(), F = {};
@@ -971,7 +975,7 @@ function checkPub(f, WL) {
     const LET = 'ABCDEFGH', wrongOf = it => { const x = it.x;
       if (it.type === 'nline') { const g = NLK.graphOf(x), Sp = NLK.spec(x), i = NLK.idx(Sp, g.c); return { c: NLK.kstr(NLK.val(Sp, i < Sp.n ? i + 1 : i - 1)), closed: g.closed, dir: g.dir }; }
       if (it.type === 'mc' || it.type === 'multi') { const n = (x.opts || []).length, C = it.type === 'mc' ? [x.correct] : x.correct; let b = 0; while (C.indexOf(b) >= 0 && b < n) b++; return it.type === 'mc' ? b : [b]; }
-      const B = JL.boxesOf(x); return B ? B.map(() => '987654') : '987654'; };
+      const B = JL.boxesOf(x); if (!B) return '987654'; let k = null; try { k = BX.UL.keyText(x); } catch (e) {} return Array.isArray(k) && k.length === B.length ? wrongKey(k) : B.map(() => '987654'); };
     const keyOf = it => it.type === 'nline' ? NLK.graphOf(it.x) : it.type === 'mc' ? it.x.correct : it.type === 'multi' ? it.x.correct.slice() : BX.UL.keyText(it.x);
     let proved = 0, parts = 0, rigs = {};
     for (const L of LS) for (const f of F[L.scope] || []) {
@@ -1113,7 +1117,7 @@ function checkPub(f, WL) {
     ok('390 × 844, dark: the start, a question and the results — no sideways scroll, 44 px targets');
     if (SHOTS) { const c2 = await ctxOf({ colorScheme: 'dark' }), p2 = watch(await c2.newPage()); await p2.goto(base + TPATH); await p2.waitForSelector('#exStart:not([hidden])'); await p2.screenshot({ path: path.join(SHOTS, U.id + '-start-1366-dark.png') });
       await p2.click('#exStart'); await p2.waitForSelector('#pgQ'); await p2.screenshot({ path: path.join(SHOTS, U.id + '-question-1366-dark.png') });
-      const t2 = newest(), it2 = t2.priv.map(x => P.unpack(x)), nl = it2.find(x => x.type === 'nline' || x.type === 'cgraph');
+      const t2 = newest(), it2 = t2.priv.map(x => P.unpack(x)), nl = it2.find(x => x.type === 'nline' || x.type === 'cgraph' || x.type === 'lgraph');
       if (nl) { await goQ(p2, await cardOf(p2, nl.id), 'map'); await answer(p2, nl, 'key'); await p2.screenshot({ path: path.join(SHOTS, U.id + '-' + nl.type + '-1366-dark.png') }); }
       await c2.close(); }
     await c.close();
