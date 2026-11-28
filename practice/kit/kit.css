@@ -727,7 +727,8 @@ svg.lgsvg.lg-small{width:min(100%,14rem)}
 .lgp.solo .nlsolo{margin-top:6px} .lgp.solo .nlsolo .st{font-weight:600}
 /* paper: the grid alone, its width set in mm on the drawing (lgraph.js paperMM); the key and the four graphs in ink, the grid light */
 .plg{margin:4px 0 8px var(--i2)} .plg svg.lgsvg{max-width:100%;color:#000}
-.plgc{display:block;max-width:2.9in} .plgc svg.lgsvg{color:#000} .pchoices.plg4 .pch{break-inside:avoid}
+.plgc{display:block} .plgc svg.lgsvg{color:#000} .pchoices.plg4 .pch{break-inside:avoid}
+.pchoices.pmc.plg4{max-width:none;margin-left:0}   /* each graph its own width in mm, its numbers at 9 pt (lgraph.js choiceMM; 28 Nov 2026, ruling 26): two to a row take the page's whole width, no indent (a graph at most 71.1 mm; two, with their boxes and letters, need 177 mm of the 179 mm a Letter page leaves them) */
 #printview svg.lgsvg{color:#000} #printview svg.lgsvg .lggl{stroke:#B5B5B5} #printview .lgkw{color:#333} #printview svg.lgsvg .lgpt{stroke:#fff}
 .ptab .kv .lgkey{width:2.6in}
 @media print{ .lgacts,.lgtk,.lgrd,.lghow,.lgw .nsay{display:none!important} svg.lgsvg{color:#000} svg.lgsvg .lggl{stroke:#B5B5B5} svg.lgsvg .lgcur,svg.lgsvg .lggh{display:none} .lgg{outline:none!important} }
@@ -815,6 +816,7 @@ body.printing>.kcalc,body.tview>.kcalc{display:none!important}
 .ans.boxes .bxs{display:inline-flex;flex-wrap:nowrap;align-items:center;gap:8px 16px;flex:0 1 auto;min-width:0}
 .ans.boxes .bxs.bxcols{display:grid;grid-template-columns:repeat(var(--bxc,2),minmax(0,1fr));flex:1 1 100%;width:100%}
 .ans.boxes .bxs.bxcols .bx{min-width:0}
+.ans.boxes .bxs.bxcols > .keys{grid-column:1 / -1}   /* the keypad over a later row of wrapped boxes, a row of its own (ui.js placeKeys, 28 Nov 2026) */
 .ans.boxes .bxs.bxcols .bx input[type=text]{flex:1 1 0;width:4.5rem;min-width:4.5rem;max-width:none}
 .ans.boxes .bx{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:auto}
 .ans.boxes .bx input[type=text]{flex:0 1 7.5rem;width:7.5rem;min-width:4.5rem;max-width:9rem}

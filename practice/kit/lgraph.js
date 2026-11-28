@@ -179,7 +179,7 @@ function gridWords(S) {
 const list = a => a.length === 1 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 /* the live line: "2 points: (0, 2) and (4, −1). The line through them is drawn." */
 function say(p, a) {
-  const S = spec(p), P = ptsOf(p, a), w = P.map(q => ptw(q.x, q.y)), what = S.dom ? 'graph' : 'line';
+  const S = spec(p), P = ptsOf(p, a), w = P.map(q => ptw(q.x, q.y)), what = 'line';   /* the student's line crosses the window (ruling 20) */
   if (!P.length) return gridWords(S) + '. No points yet.';
   if (P.length === 1) return '1 point: ' + w[0] + '. Place a second point.';
   const head = P.length + ' points: ' + list(w) + '. ';
@@ -222,10 +222,14 @@ function geom(p) {
 }
 const X = (g, i) => g.mL + i * g.C, Yd = (g, j) => g.mT + (g.ny - j) * g.C;
 const Xv = (g, x) => g.mL + toNum(div(sub(x, g.S.x0), g.S.xs)) * g.C, Yv = (g, y) => g.mT + (g.ny - toNum(div(sub(y, g.S.y0), g.S.ys))) * g.C;
-/* a point of the drawing (its own units) → the nearest intersection {i, j, zone}: zone, the grid and half a square around it */
+/* the touch zone's margin past the grid's edge lines: 0.6 of a square, but never into the axis numbers, which end 10 units from
+   the grid (28 Nov 2026, ruling 19: on a story grid, whose squares are 31–45 units, 0.6 of a square covered the numbers, and a thumb
+   swiping up on the "4" placed a point instead of scrolling) — so 8 units at most */
+const ZM = g => Math.min(0.6 * g.C, 8);
+/* a point of the drawing (its own units) → the nearest intersection {i, j, zone}: zone, the grid and its margin around it */
 function hit(p, u, v) {
-  const g = geom(p), fi = (u - g.mL) / g.C, fj = g.ny - (v - g.mT) / g.C;
-  return { i: Math.max(0, Math.min(g.nx, Math.round(fi))), j: Math.max(0, Math.min(g.ny, Math.round(fj))), zone: fi >= -0.6 && fi <= g.nx + 0.6 && fj >= -0.6 && fj <= g.ny + 0.6 };
+  const g = geom(p), fi = (u - g.mL) / g.C, fj = g.ny - (v - g.mT) / g.C, m = ZM(g) / g.C;
+  return { i: Math.max(0, Math.min(g.nx, Math.round(fi))), j: Math.max(0, Math.min(g.ny, Math.round(fj))), zone: fi >= -m && fi <= g.nx + m && fj >= -m && fj <= g.ny + m };
 }
 /* a line {m, b} (or vertical {v, x}) from x = lo to x = hi, clipped to the window: the two ends in the drawing's units, or null */
 function seg(g, L, dom) {
@@ -265,7 +269,10 @@ function svg(p, a, o) {
       '<circle class="lgring0" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + r + '"/><circle class="lgring" cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + r + '"/></g>'; };
   if (mode === 'live' && o.cur) els.push(live(o.cur, 'lgcur', 10));
   /* the line: the one asked for, or through the first two points — across the window, or for a domain between its ends */
-  let L = null, dom = S.dom;
+  /* the student's own line crosses the window, clipped to it (28 Nov 2026, ruling 20: cut where the key's domain ends, a wrong
+     line told the student where the graph ends); a domain is for judging and for drawing the key — the line asked for (o.line)
+     takes the part's domain unless it gives its own (null: across the window) */
+  let L = null, dom = null;
   if (o.line) { L = { m: num(o.line.m), b: num(o.line.b) }; dom = o.line.dom === undefined ? S.dom : Array.isArray(o.line.dom) && num(o.line.dom[0]) && num(o.line.dom[1]) ? [num(o.line.dom[0]), num(o.line.dom[1])] : null; if (!L.m || !L.b) L = null; }
   else if (P.length >= 2) L = lineThrough(P[0], P[1]);
   if (L) { const s = seg(g, L, dom); if (s) els.push('<line class="lgln" x1="' + f1(s[0][0]) + '" y1="' + f1(s[0][1]) + '" x2="' + f1(s[1][0]) + '" y2="' + f1(s[1][1]) + '"/>'); }
@@ -275,16 +282,19 @@ function svg(p, a, o) {
   const style = o.paper ? ' style="width:' + o.paper + 'mm"' : '';
   return '<svg class="lgsvg lg-' + mode + (o.cls ? ' ' + o.cls : '') + '" viewBox="0 0 ' + f1(g.W) + ' ' + f1(g.H) + '"' + style + (mode === 'live' ? ' aria-hidden="true" focusable="false"' : ' role="img" aria-label="' + esc(alt) + '"') + '>' + els.join('') + '</svg>' + (mode === 'live' ? zoneHtml(g) : '');
 }
-/* the touch zone, live only: the grid and half a square around it (inside the drawing), where a finger plots and drags and the page
+/* the touch zone, live only: the grid and its margin (ZM: 0.6 of a square, 8 units at most, never the numbers), where a finger plots and drags and the page
    does not scroll — an HTML box laid over the drawing, because Chrome honors touch-action on HTML and not on an SVG shape (27 Nov
    2026: a rect in the drawing let a finger's drag scroll the page and cancel the drag). A finger on the numbers or the names scrolls. */
 function zoneHtml(g) {
   const pc = (v, of) => Math.round(v / of * 100000) / 1000 + '%';
-  const x0 = Math.max(0, X(g, -0.6)), x1 = Math.min(g.W, X(g, g.nx + 0.6)), y0 = Math.max(0, Yd(g, g.ny + 0.6)), y1 = Math.min(g.H, Yd(g, -0.6));
+  const m = ZM(g) / g.C, x0 = Math.max(0, X(g, -m)), x1 = Math.min(g.W, X(g, g.nx + m)), y0 = Math.max(0, Yd(g, g.ny + m)), y1 = Math.min(g.H, Yd(g, -m));
   return '<div class="lgtz" aria-hidden="true" style="left:' + pc(x0, g.W) + ';top:' + pc(y0, g.H) + ';width:' + pc(x1 - x0, g.W) + ';height:' + pc(y1 - y0, g.H) + '"></div>';
 }
 /* on paper the squares are at least 5 mm (6 mm, more when the drawing's numbers would print under about 9 pt) */
 const paperMM = p => { const g = geom(p), sq = Math.max(6, 3.25 * g.C / FS); return Math.round(g.W / g.C * sq * 10) / 10; };
+/* a graph of the all-multiple-choice paper: its numbers at 9 pt or more, as the blank grid's (28 Nov 2026, ruling 26: they printed at
+   7.9 pt, the drawing shrunk to its column): its width in mm, the numbers FS units of it */
+const choiceMM = p => { const g = geom(p); return Math.ceil(3.2 * g.W / FS * 10) / 10; };
 /* the key, drawn, with its words under it (the teacher reads both; a screen reader the label) */
 function keyHtml(p) { const S = spec(p), t = two(p); return '<span class="lgkey">' + svg(p, t.map(q => [kstr(q.x), kstr(q.y)]), { mode: 'key', line: S.m && S.b ? { m: kstr(S.m), b: kstr(S.b) } : null }) + '<span class="lgkw">' + esc(keyWords(p)) + '</span></span>'; }
 
@@ -325,8 +335,10 @@ function asLine(S, l) {
   const d = l.domain !== undefined ? l.domain : src.domain, dom = d === undefined ? S.dom : Array.isArray(d) && d.length === 2 && num(d[0]) && num(d[1]) ? [num(d[0]), num(d[1])] : null;
   return { m, b, dom };
 }
-const canonLine = l => kstr(l.m) + '|' + kstr(l.b) + '|' + (l.dom ? kstr(l.dom[0]) + ',' + kstr(l.dom[1]) : '');
-function shows(p, l) { const g = geom(p), s = seg(g, l, l.dom); return !!s && Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]) >= g.C * 0.99; }
+/* the four graphs are drawn alike, each line across the window (28 Nov 2026, ruling 20: a choice drawn as a shorter segment, the
+   key's among them, gave it away) — so two choices are the same when their lines are, whatever domains they were given */
+const canonLine = l => kstr(l.m) + '|' + kstr(l.b);
+function shows(p, l) { const g = geom(p), s = seg(g, l, null); return !!s && Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]) >= g.C * 0.99; }
 function defaults(p) {
   const S = spec(p), m = S.m, b = S.b, out = [], L = (mm, bb) => ({ m: mm, b: bb, dom: S.dom });
   out.push(L(neg(m), b)); if (m.n !== B0) out.push(L(div(ONE, m), b)); if (b.n !== B0) out.push(L(m, neg(b)));
@@ -338,7 +350,7 @@ function choices(p, unitLines) {
   const key = { m: S.m, b: S.b, dom: S.dom }, seen = [canonLine(key)], wrong = [];
   (unitLines || []).map(l => asLine(S, l)).concat(defaults(p)).forEach(l => {
     if (wrong.length >= 3 || !l || !shows(p, l)) return; const c = canonLine(l); if (seen.indexOf(c) >= 0) return; seen.push(c); wrong.push(l); });
-  const out = l => ({ m: kstr(l.m), b: kstr(l.b), dom: l.dom ? [kstr(l.dom[0]), kstr(l.dom[1])] : null });
+  const out = l => ({ m: kstr(l.m), b: kstr(l.b), dom: null });   /* drawn across the window, the key's too */
   return wrong.length === 3 ? [out(key)].concat(wrong.map(out)) : null;
 }
 /* a choice graph's words (its label), as choices() gives it */
@@ -407,7 +419,7 @@ function parseAnswer(p, t) {
 }
 
 const api = { spec, check, num, kstr, fmt, ptw, norm, ptsOf, empty, done, toggle, move, keyGrid, two, startOf, say, keyWords, keyText, keyAns, wrongAns, eqWords, svg, geom, hit, home, at, idx, pointAt, cursorWords,
-  keyHtml, widget, HOW, FULL, blankHtml, paperMM, INSTR, MC_LINE, choices, defaults, choiceWords, judge, rungs, defaultLine, parseAnswer, FS, PR, WT };
+  keyHtml, widget, HOW, FULL, blankHtml, paperMM, choiceMM, INSTR, MC_LINE, choices, defaults, choiceWords, judge, rungs, defaultLine, parseAnswer, FS, PR, WT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else { const K = root.Kit = root.Kit || {}; K.LG = api; }
 })(this);

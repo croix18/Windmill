@@ -17,7 +17,8 @@
    - Like the real test: one box filled at Finish is a miss that says "Fill in every box"; both filled and right, right at Finish;
    - print: the worksheet has a blank per box with its label; the key's row is the unit's key; My results shows each box;
    - on a touch screen the keypad comes to the box being typed in and a key goes in at its caret (the key's own text: a Yes key
-     types "yes", 27 Nov 2026);
+     types "yes", 27 Nov 2026); at 360 and 390, for each box of every boxed place that wraps there, the keypad sits over the box's
+     own row — below the rows before it, over no box — and a key that sets the box is spoken by its label (28 Nov 2026, ruling 27);
    - one question at a time (the pager, as students have it): the map says "answered" only when every box is filled. */
 'use strict';
 const path = require('path');
@@ -214,6 +215,48 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
       if (v !== want || v0 !== '') F('the keypad key "' + lab + '" in the last box gave "' + v + '" there, not "' + want + '", and "' + v0 + '" in the first'); }
     await tc.close(); }
 
+  /* the keypad over its box's own row (28 Nov 2026, ruling 27: at 360 the Yes and No keys sat over the y box when Q1's two boxes
+     wrapped to two rows), and a key that sets the box spoken by its label ("Yes", not "Insert yes"): on a touch screen at 360 and
+     390, each box of every boxed place that wraps there — the keypad below the rows before the box's own, above that row, over no
+     box and on the screen */
+  { const places = {}, bySeed = {};
+    const scan = seed => { const g = U.generate(seed); let qn = 0;
+      g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++;
+        const ps = it.type === 'parts' ? it.parts.map(q => ({ q, id: qn + q.label, pl: si + '.' + ii + '.' + q.label })) : it.type === 'solo' ? [{ q: it.part, id: String(qn), pl: si + '.' + ii }] : [];
+        ps.forEach(({ q, id, pl }) => { const bx = boxesOf(U, q); if (!bx) return; pl += '|' + bx.map(x => (x.pre || '') + '▢' + (x.unit || '')).join(' '); if (places[pl]) return; places[pl] = 1; (bySeed[seed] = bySeed[seed] || []).push({ id, n: bx.length }); }); })); };
+    scan(4821); for (let s = 1; s <= 300; s++) scan(s);
+    let nWrap = 0, nFocus = 0, nLater = 0;
+    for (const w of [360, 390]) {
+      const tc = await b.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true }), t = await tc.newPage(); t.on('pageerror', e => errs.push(e.message));
+      if (w === 360) { await fresh(t, T.seed); await t.focus(boxSel(id, n - 1)); await t.waitForTimeout(60);   /* the keypad joins the page at a box's focus; every key is in it, shown or not */
+        const said = await t.evaluate(() => Array.from(document.querySelectorAll('.keys button')).map(b => [b.dataset.k, b.getAttribute('aria-label')]));
+        (U.keypad || []).forEach(k => { const got = (said.find(x => x[0] === k.label) || [])[1], want = k.set ? k.label : 'Insert ' + (k.say || k.label);
+          if (got !== want) F('the keypad key "' + k.label + '" is spoken "' + got + '", not "' + want + '"' + (k.set ? ' (it sets the box)' : '')); }); }
+      for (const seed of Object.keys(bySeed)) {
+        await fresh(t, +seed); await settle(t);
+        for (const P of bySeed[seed]) {
+          const L = await t.evaluate(LAY, [P.id]); if (!L || new Set(L.pairs.map(x => Math.round(x.t))).size < 2) continue; nWrap++;
+          for (let k = 0; k < P.n; k++) {
+            await t.focus(boxSel(P.id, k)); await t.waitForTimeout(60); await settle(t);
+            const r = await t.evaluate(([id, n]) => { const kp = document.querySelector('.keys'); if (!kp || kp.hidden || !kp.querySelector('button:not([hidden])')) return null;
+              const R = e => { const b = e.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; }, bx = [];
+              for (let j = 0; j < n; j++) bx.push(R(document.getElementById('a' + id + (j ? '_' + j : '')).closest('.bx')));
+              return { keys: R(kp), bx, vw: document.documentElement.clientWidth }; }, [P.id, P.n]);
+            if (!r) continue; nFocus++;
+            const me = r.bx[k], row = r.bx.filter(x => Math.abs(x.t - me.t) <= 3), before = r.bx.filter(x => x.t < me.t - 3), at = 'part ' + P.id + ' (set ' + seed + ') at ' + w + ' px, box ' + (k + 1) + ': ';
+            if (before.length) nLater++;
+            if (r.keys.b > Math.min.apply(null, row.map(x => x.t)) + 1) F(at + 'the keypad (' + Math.round(r.keys.t) + '–' + Math.round(r.keys.b) + ') is not above the box\'s own row (' + Math.round(me.t) + ')');
+            else if (before.some(x => x.b > r.keys.t + 1)) F(at + 'the keypad (' + Math.round(r.keys.t) + '–' + Math.round(r.keys.b) + ') sits over the row before the box\'s own (' + before.map(x => Math.round(x.t) + '–' + Math.round(x.b)).join(', ') + ')');
+            if (r.bx.some(x => x.b > r.keys.t + 1 && x.t < r.keys.b - 1)) F(at + 'the keypad covers a box');
+            if (r.keys.r > r.vw + 0.5 || r.keys.l < -0.5) F(at + 'the keypad goes past the screen (' + Math.round(r.keys.l) + '–' + Math.round(r.keys.r) + ' of ' + r.vw + ')');
+          }
+        }
+      }
+      await tc.close();
+    }
+    T.keysRow = nWrap + ' wrapped places at 360/390, ' + nFocus + ' boxes focused, ' + nLater + ' in a later row';
+    if (!nWrap) console.log('T. no boxed place wraps at 360 or 390 — the keypad over a later row is not checked'); }
+
   /* one question at a time: answered only when every box is filled */
   { const pc = await rawContext({ viewport: { width: 1280, height: 800 } }), q = await pc.newPage(); q.on('pageerror', e => errs.push(e.message));
     await fresh(q, T.seed); await q.waitForTimeout(80);
@@ -232,5 +275,5 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
     await pc.close(); }
   if (errs.length) F('page errors: ' + errs.slice(0, 3).join(' | '));
   await ctx.close();
-  console.log('T. several boxes: ' + (teacher ? 'teacher copy, ' : '') + 'U' + (T.qn) + ' (set ' + T.seed + ', ' + n + ' boxes: ' + B.map(x => x.say || '').join(', ') + ') — names, Tab order, the line at 360/390/1280 (' + T.lines + '; one line while they fit, else even columns), every boxed part at 360/390/1280 (' + T.every + '), a box left empty, Enter, a wrong pair, the ladder, a similar one, the key, saved and restored, print, Like the real test, the keypad, the pager');
+  console.log('T. several boxes: ' + (teacher ? 'teacher copy, ' : '') + 'U' + (T.qn) + ' (set ' + T.seed + ', ' + n + ' boxes: ' + B.map(x => x.say || '').join(', ') + ') — names, Tab order, the line at 360/390/1280 (' + T.lines + '; one line while they fit, else even columns), every boxed part at 360/390/1280 (' + T.every + '), a box left empty, Enter, a wrong pair, the ladder, a similar one, the key, saved and restored, print, Like the real test, the keypad, the keypad over its box\'s row (' + (T.keysRow || 'no wrapped boxes') + '), the pager');
 };

@@ -7,16 +7,21 @@
    - a tap (the ghost and its readout while the pointer is down, the point on release, the focus, the saved point, the live line),
      a second tap and the line drawn, a tap on a point that takes it away, a drag that moves a point; the keys (Home, → ← ↑ ↓ one
      grid line, Space places, Enter takes away, the cursor's words, the cursor shown for the keyboard and not after a tap); a third
-     point on the line and the words; never a fourth (its words); a touch just past the grid's edge snaps to the edge;
+     point on the line and the words; never a fourth (its words); a touch just past the grid's edge, inside the touch zone's
+     margin (0.6 of a square, 8 units at most: ruling 19), snaps to the edge;
    - not a try: nothing placed ("Tap a point on the grid to start."), one point ("Place a second point."); the key placed by the
      keys is ✓ on the first try with its point, and locks; a reload brings the points back; each `which` — three points off one
      line, the start, the slope (and a story's domain) — its own line, in the unit's words when it gives them, one try each;
-   - Hint 3 ends on the key's line drawn with its words; "Try a similar one" opens a fresh grid in focus; a story's segment is drawn
-     only between its domain's ends and Home goes to its first end's column;
+   - Hint 3 ends on the key's line drawn with its words; "Try a similar one" opens a fresh grid in focus; a story's line — the
+     student's own — is drawn across the window, past its domain too, and Home goes to its first end's column (28 Nov 2026, ruling
+     20: a domain is for judging and drawing the key); under Node over sets 1–300, every part's line through two key points and
+     each of its four choices reach the window's edges, no two choices the same line;
    - print: the worksheet's blank grid (squares at least 5 mm, black ink, no controls, no point, under the part's line) and the
      key's line drawn with its words; the teacher copy's key graph under the item, its test forms' blank grids and their keys'
-     graphs, the all-multiple-choice paper's four different lines (no dots, the key's place from the question) under its line;
-   - a touch screen at 390 and 360 (a tap places, two draw the line, no keypad, nothing past the edge); the pager's map (answered
+     graphs, the all-multiple-choice paper's four different lines (no dots, the key's place from the question) under its line,
+     their numbers at 9 pt or more at a printed page's width, two by two (ruling 26);
+   - a touch screen at 390 and 360 (a tap places, two draw the line, no keypad, nothing past the edge; a finger on a grid's numbers
+     and on a story grid's y and x numbers scrolls and places nothing: ruling 19); the pager's map (answered
      with two points); every stroke and word ≥ 3:1 in the dark; no motion.
    KIT_LG_SHOTS=<folder> saves screenshots of each state at 390 and 1280, light and dark, and of the paper. */
 'use strict';
@@ -37,6 +42,26 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
   const cmpQ = (a, c) => { const d = a.n * c.d - c.n * a.d; return d < BigInt(0) ? -1 : d > BigInt(0) ? 1 : 0; };
   const pastOf = p => { const S = LG.spec(p); if (!S.dom) return null; const q = LG.keyGrid(Object.assign({}, p, { domain: undefined })).find(q => cmpQ(q.x, S.dom[0]) < 0 || cmpQ(q.x, S.dom[1]) > 0); return q ? [LG.kstr(q.x), LG.kstr(q.y)] : null; };
   const TD = seek(p => !!p.domain && !!pastOf(p)) || seek(p => !!p.domain); let domTried = false;
+  /* 28 Nov 2026, ruling 20: a line the student draws crosses the window, clipped to it, whatever the domain (a domain is for judging
+     and for the key). acrossOf: y = m·x + b clipped to the window, its two ends in the drawing's units, left to right — worked out
+     here, apart from lgraph.js; near: a drawn line's ends are those */
+  const qn = r => Number(r.n) / Number(r.d);
+  const acrossOf = (part, m, b) => { const S = LG.spec(part), g = LG.geom(part), x0 = qn(S.x0), x1 = qn(S.x1), y0 = qn(S.y0), y1 = qn(S.y1); let lo = x0, hi = x1;
+    if (m !== 0) { const a = (y0 - b) / m, c = (y1 - b) / m; lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c)); } else if (b < y0 || b > y1) return null;
+    const P = x => [g.mL + (x - x0) / qn(S.xs) * g.C, g.mT + (g.ny - (m * x + b - y0) / qn(S.ys)) * g.C]; return hi > lo ? [P(lo), P(hi)] : null; };
+  const lineOf2 = pts => { const [a, c] = pts.map(v => [qn(LG.num(v[0])), qn(LG.num(v[1]))]), m = (c[1] - a[1]) / (c[0] - a[0]); return { m, b: a[1] - m * a[0] }; };
+  const near = (ln, want) => { if (!ln || !want) return false; const d = [[ln[0], ln[1]], [ln[2], ln[3]]].sort((u, v) => u[0] - v[0] || u[1] - v[1]); return d.every((e, k) => Math.hypot(e[0] - want[k][0], e[1] - want[k][1]) <= 0.8); };
+  /* … and over sets 1–300, in Node: every grid's own line (two of its key's points) and the paper's four graphs reach the window's
+     edge at both ends — none drawn as a shorter segment, the key's included — and no two of the four are the same line */
+  let sweepN = 0; { const bad = [], ends = h => { const m = /<line class="lgln" x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"/.exec(h); return m ? [+m[1], +m[2], +m[3], +m[4]] : null; };
+    for (let s0 = 1; s0 <= 300; s0++) U.generate(s0).sections.forEach(sec => sec.items.forEach(it => (it.type === 'parts' ? it.parts : it.type === 'solo' ? [it.part] : []).forEach(pt => {
+      if (pt.kind !== 'lgraph') return; sweepN++; const S = LG.spec(pt), kp = LG.keyGrid(pt).map(z => [LG.kstr(z.x), LG.kstr(z.y)]);
+      if (kp.length >= 2) { const e = ends(LG.svg(pt, kp.slice(0, 2), { mode: 'key' })), l = lineOf2(kp.slice(0, 2)); if (!near(e, acrossOf(pt, l.m, l.b))) bad.push('set ' + s0 + ' ' + LG.keyText(pt) + ': the student\'s line ' + JSON.stringify(e)); }
+      const four = LG.choices(pt, typeof U.choices === 'function' ? U.choices(pt) || [] : []);
+      if (four) { const es = four.map(l => ends(LG.svg(pt, null, { mode: 'key', line: l })));
+        four.forEach((l, k) => { if (!near(es[k], acrossOf(pt, qn(LG.num(l.m)), qn(LG.num(l.b))))) bad.push('set ' + s0 + ' ' + LG.keyText(pt) + ': graph ' + 'ABCD'[k] + ' of the four ' + JSON.stringify(es[k])); });
+        if (new Set(four.map(l => qn(LG.num(l.m)) + '|' + qn(LG.num(l.b)))).size !== 4) bad.push('set ' + s0 + ': two of the four graphs are one line'); } })));
+    if (bad.length) F(bad.length + ' lines short of the window\'s edge (or alike) over sets 1–300: ' + bad.slice(0, 3).join(' | ')); }
   const id = T.id, key = LG.keyAns(T.x), all = LG.keyGrid(T.x).map(q => [LG.kstr(q.x), LG.kstr(q.y)]), G = LG.geom(T.x), errs = [];
   const geomOf = p => { const g = LG.geom(p); return { W: g.W, H: g.H, mL: g.mL, mT: g.mT, C: g.C, ny: g.ny, nx: g.nx }; };
   const pre = U.id + '.';
@@ -173,18 +198,18 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
     const b0 = await p.$('[data-another="' + id + '"]'); if (!b0) F('no "Try a similar one" on the graph'); else { await b0.click(); await p.waitForTimeout(80);
       const x1 = await p.evaluate(id => { const w = document.querySelector('#ag' + id + ' .lgw'); return w ? { id: w.dataset.lgw, focus: document.activeElement && document.activeElement.id, pts: w.querySelectorAll('.lgpt').length } : null; }, id);
       if (!x1 || x1.focus !== 'lgg' + x1.id || x1.pts) F('"Try a similar one" did not open a fresh grid in focus: ' + JSON.stringify(x1)); } }
-  /* a story's graph: Home to its first end's column, the segment only between the domain's ends, the domain's own line */
-  if (TD) { await fresh(p, TD.seed); const kd = LG.keyAns(TD.x), gd = geomOf(TD.x), S = LG.spec(TD.x), d0 = +LG.kstr(S.dom[0]), d1 = +LG.kstr(S.dom[1]);
+  /* a story's graph: Home to its first end's column; the student's line across the window, whatever the domain (ruling 20); the
+     domain's own line when a point is past it */
+  if (TD) { await fresh(p, TD.seed); const kd = LG.keyAns(TD.x);
     await p.focus('#lgg' + TD.id); await p.keyboard.press('Home'); const h = LG.home(TD.x);
     const cs = await p.$eval('#lgk' + TD.id, e => e.textContent); if (cs !== LG.cursorWords(TD.x, [], h.i, h.j)) F('Home on a story\'s grid says "' + cs + '"');
-    await LGF.fill(p, TD.id, TD.x, kd); const L = await look(p, TD.id), xs = [L.line && L.line[0], L.line && L.line[2]].sort((u, v) => u - v);
-    const want = [gd.mL + (d0 - +LG.kstr(S.x0)) / +LG.kstr(S.xs) * gd.C, gd.mL + (d1 - +LG.kstr(S.x0)) / +LG.kstr(S.xs) * gd.C];
-    if (!L.line || Math.abs(xs[0] - want[0]) > 0.6 || Math.abs(xs[1] - want[1]) > 0.6) F('a story\'s line is drawn from ' + JSON.stringify(xs) + ', not between its domain\'s ends ' + JSON.stringify(want));
-    if (!/The graph through them is drawn\.$/.test(L.say)) F('a story\'s live line says "' + L.say + '"');
+    await LGF.fill(p, TD.id, TD.x, kd); const L = await look(p, TD.id);
+    { const k = lineOf2(kd), want = acrossOf(TD.x, k.m, k.b); if (!near(L.line, want)) F('a story\'s line through the key\'s points is drawn ' + JSON.stringify(L.line) + ', not across the window ' + JSON.stringify(want && want.map(e => e.map(v => Math.round(v * 10) / 10)))); }
+    if (!/The line through them is drawn\.$/.test(L.say)) F('a story\'s live line says "' + L.say + '"');
     const past = pastOf(TD.x);
     if (past) { domTried = true; const g2 = [kd[0], past], r = await judgeIn(p, g2, TD); await LGF.fill(p, TD.id, TD.x, g2); await check(p, TD.id); const cd = await card(p, TD.id);
       if (r.which !== 'domain' || cd.indexOf(r.want) < 0) F('a point past a story\'s domain: judged ' + r.which + ', the card "' + cd.slice(0, 120) + '"');
-      const Lp = await look(p, TD.id); if (!Lp.line || Math.abs(Math.min(Lp.line[0], Lp.line[2]) - want[0]) > 0.6 || Math.abs(Math.max(Lp.line[0], Lp.line[2]) - want[1]) > 0.6) F('with a point past the domain the line is drawn from ' + JSON.stringify(Lp.line) + ', not between the domain\'s ends'); }
+      const Lp = await look(p, TD.id), k = lineOf2(g2); if (!near(Lp.line, acrossOf(TD.x, k.m, k.b))) F('with a point past the domain the line is drawn ' + JSON.stringify(Lp.line) + ', not across the window'); }
     await shot(p, '390-light-9-story', TD.id);
     /* a new set with another grid under the same question: the keyboard's cursor starts afresh at Home, never off the new grid */
     const other = (() => { for (let s0 = TD.seed + 1; s0 < TD.seed + 400; s0++) { const t2 = find(s0, q => !!q.domain); if (t2 && t2.id === TD.id && JSON.stringify(t2.x.grid) !== JSON.stringify(TD.x.grid)) return t2; } return null; })();
@@ -223,16 +248,23 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
     if (SHOTS) { const e = await p.$('#printview .pform:not(.pkeyform) .ppart:has(.plg)'); if (e) await e.screenshot({ path: path.join(SHOTS, 'print-test-blank.png') }); }
     await p.emulateMedia({ media: 'screen' }); await p.click('#pvClose');
     if (typeof U.choices === 'function') {
+      /* laid out at a printed page's width (Letter less its 13 mm margins: 718 px), as it prints (28 Nov 2026, ruling 26) */
+      await p.setViewportSize({ width: 718, height: 900 });
       await more(p); await p.click('#bPrint'); await p.click('[data-print="mc"]'); await p.click('[data-print="mc1"]'); await p.waitForTimeout(150); await p.emulateMedia({ media: 'print' });
       const mc = await p.evaluate(() => Array.from(document.querySelectorAll('#printview .pform:not(.pkeyform) .ppart')).filter(x => x.querySelector('.plgc')).map(pp => ({ line: (pp.querySelector('.line .st') || {}).textContent.trim(),
         alts: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => s.getAttribute('aria-label')), blank: pp.querySelectorAll('.plg').length,
-        lines: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => s.querySelectorAll('.lgln').length), dots: pp.querySelectorAll('.plgc .lgpt').length })));
+        lines: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => s.querySelectorAll('.lgln').length), dots: pp.querySelectorAll('.plgc .lgpt').length,
+        pt: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => Math.round(13.5 * s.getBoundingClientRect().width / s.viewBox.baseVal.width * 0.75 * 10) / 10),   /* the numbers' size in print: 13.5 units at the graph's scale, px → pt */
+        past: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).filter(s => s.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length,
+        rows: new Set(Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => Math.round(s.getBoundingClientRect().top))).size })));
       if (!mc.length) F('the all-multiple-choice paper has no four lines');
       mc.forEach((m, k) => { if (m.alts.length !== 4 || new Set(m.alts).size !== 4 || m.lines.some(n => n !== 1) || m.dots) F('the all-multiple-choice paper\'s graphs ' + (k + 1) + ': ' + JSON.stringify(m));
         if (m.blank) F('the all-multiple-choice paper still prints a blank grid');
-        if (!/^Which graph shows /.test(m.line)) F('the all-multiple-choice line is "' + m.line + '"'); });
+        if (!/^Which graph shows /.test(m.line)) F('the all-multiple-choice line is "' + m.line + '"');
+        if (m.pt.some(v => v < 8.95)) F('the four graphs print their numbers at ' + m.pt.join(', ') + ' pt (the blank grid\'s floor is 9)');
+        if (m.past || m.rows !== 2) F('the four graphs do not fit two by two on the page (' + m.past + ' past its edge, ' + m.rows + ' rows)'); });
       if (SHOTS) { const e = await p.$('#printview .pform:not(.pkeyform) .ppart:has(.plgc)'); if (e) await e.screenshot({ path: path.join(SHOTS, 'print-four-graphs.png') }); }
-      await p.emulateMedia({ media: 'screen' }); await p.click('#pvClose');
+      await p.emulateMedia({ media: 'screen' }); await p.click('#pvClose'); await p.setViewportSize({ width: 1280, height: 900 });
     }
   }
   await ctx.close();
@@ -246,7 +278,9 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
     if (L.cur) F(w + ' px touch: the keyboard\'s cursor shows after a tap');
     const sq = await t.evaluate(([id, g]) => { const s = document.querySelector('#lgg' + id + ' svg'); return s.getBoundingClientRect().width / g.W * g.C; }, [id, geomOf(T.x)]);
     if (sq < 18) F(w + ' px touch: a square is ' + sq.toFixed(1) + ' px');
-    const e0 = await at(t, 0, G.ny); await t.touchscreen.tap(e0.x - sq * 0.4, e0.y - sq * 0.4); await t.waitForTimeout(40); a = await ans(t);
+    /* just past the corner, inside the touch zone's margin: 0.6 of a square, 8 of the drawing's units at most, so that it ends before
+       the axis numbers (28 Nov 2026, ruling 19) */
+    const e0 = await at(t, 0, G.ny), zm = Math.min(0.6 * sq, 8 * sq / LG.geom(T.x).C); await t.touchscreen.tap(e0.x - zm * 0.6, e0.y - zm * 0.6); await t.waitForTimeout(40); a = await ans(t);
     if (!a.some(q => same(q, LG.pointAt(T.x, 0, G.ny)))) F(w + ' px touch: a touch just past the corner did not snap to it: ' + JSON.stringify(a));
     if (await t.evaluate(() => { const k = document.querySelector('.keys'); return !!(k && !k.hidden && k.offsetParent); })) F(w + ' px touch: a keypad shows for a line on a grid');
     const sx = await t.evaluate(() => document.documentElement.scrollWidth); if (sx > w + 1) F(w + ' px touch: the page scrolls sideways (' + sx + ')');
@@ -270,7 +304,17 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
       const dir = nu.room > 150 ? -1 : 1, s0 = await t.evaluate(() => window.scrollY);   /* the finger up, the page down (or the other way at the page's foot) */
       await fin('touchStart', nu); for (let s = 1; s <= 10; s++) { await fin('touchMove', { x: nu.x, y: nu.y + dir * s * 12 }); await t.waitForTimeout(16); } await fin('touchEnd', null); await t.waitForTimeout(300);
       const s1 = await t.evaluate(() => window.scrollY), a2 = await ans(t);
-      if (Math.abs(s1 - s0) < 20 || !same(a2, a1)) F(w + ' px: a finger on the number ' + lab.t + ' moved the page ' + (s1 - s0) + ' px and left ' + JSON.stringify(a2)); }
+      if (Math.abs(s1 - s0) < 20 || !same(a2, a1)) F(w + ' px: a finger on the number ' + lab.t + ' moved the page ' + (s1 - s0) + ' px and left ' + JSON.stringify(a2));
+      /* a story's grid too (28 Nov 2026, ruling 19: its squares are 31–45 units, and a touch zone of 0.6 of a square covered its numbers —
+         a thumb swiping up on the "4" placed a point): a finger on a y-number's digits where they near the grid, and on an x-number's
+         upper half, scrolls the page and places nothing */
+      if (TD) { await fresh(t, TD.seed); const gs = LG.geom(TD.x), ly = gs.yl.find(l => l.t === '4') || gs.yl[Math.floor(gs.yl.length / 2)], lx = gs.xl[Math.floor(gs.xl.length / 2)];
+        for (const [what, u, v] of [['the y-number ' + ly.t, gs.mL - 12, gs.mT + (gs.ny - ly.j) * gs.C], ['the x-number ' + lx.t, gs.mL + lx.i * gs.C, gs.mT + gs.ny * gs.C + 13]]) {
+          const at0 = await t.evaluate(([id, u, v, W]) => { const sv = document.querySelector('#lgg' + id + ' svg'); sv.scrollIntoView({ block: 'center' }); const r = sv.getBoundingClientRect(), k = r.width / W; return { x: r.left + u * k, y: r.top + v * k, room: document.documentElement.scrollHeight - innerHeight - scrollY }; }, [TD.id, u, v, gs.W]);
+          const d2 = at0.room > 150 ? -1 : 1, z0 = await t.evaluate(() => window.scrollY), b0 = await ans(t, TD.id, TD.seed, TD.x);
+          await fin('touchStart', at0); for (let k = 1; k <= 10; k++) { await fin('touchMove', { x: at0.x, y: at0.y + d2 * k * 12 }); await t.waitForTimeout(16); } await fin('touchEnd', null); await t.waitForTimeout(300);
+          const z1 = await t.evaluate(() => window.scrollY), b1 = await ans(t, TD.id, TD.seed, TD.x);
+          if (Math.abs(z1 - z0) < 20 || !same(b1, b0)) F(w + ' px: a finger swiping on ' + what + ' of a story\'s grid moved the page ' + (z1 - z0) + ' px and left ' + JSON.stringify(b1) + ' (it had ' + JSON.stringify(b0) + ')'); } } }
     await tc.close(); }
   /* the pager (one question at a time, as students have it): answered with two points */
   { const pc = await rawContext({ viewport: { width: 1280, height: 800 } }), q = await pc.newPage(); q.on('pageerror', e => errs.push(e.message));
@@ -303,6 +347,6 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
     if (TD) { await fresh(d, TD.seed); await LGF.fill(d, TD.id, TD.x); await shot(d, tag + '-5-story', TD.id); }
     await dc.close(); }
   if (errs.length) F('page errors: ' + errs.slice(0, 3).join(' | '));
-  console.log('Y. line on a grid: ' + (teacher ? 'teacher copy, ' : '') + id + ' on set ' + T.seed + ' (' + LG.keyText(T.x) + ')' + (TD ? ', a story ' + TD.id + ' on set ' + TD.seed : '') + ' — the grid and its numbers, tap, ghost and readout, a second tap and the line, a tap that takes away, drag, keys and the cursor, a third point and never a fourth, not a try, ✓ first try and locked, reload, points / start / slope' + (domTried ? ' / domain' : '') + ' each its line,' + (TD ? ' a story\'s segment between its ends' + (domTried ? '' : ' (no set puts a point of a story\'s line past its domain inside the window: the domain judged by the unit\'s own checks only)') + ',' : '') + ' Hint 3\'s line, a similar one, print' +
-    (teacher ? ', teacher key and forms, the four lines' : '') + ', touch at 390 and 360 (taps, a finger dragging a point, a finger on the numbers scrolling), the pager\'s map, dark ≥ 3:1, no motion');
+  console.log('Y. line on a grid: ' + (teacher ? 'teacher copy, ' : '') + id + ' on set ' + T.seed + ' (' + LG.keyText(T.x) + ')' + (TD ? ', a story ' + TD.id + ' on set ' + TD.seed : '') + ' — the grid and its numbers, tap, ghost and readout, a second tap and the line, a tap that takes away, drag, keys and the cursor, a third point and never a fourth, not a try, ✓ first try and locked, reload, points / start / slope' + (domTried ? ' / domain' : '') + ' each its line,' + (TD ? ' a story\'s line across the window, past its domain too' + (domTried ? '' : ' (no set puts a point of a story\'s line past its domain inside the window: the domain judged by the unit\'s own checks only)') + ',' : '') + ' Hint 3\'s line, a similar one, print' +
+    (teacher ? ', teacher key and forms, the four lines' : '') + ', touch at 390 and 360 (taps, a finger dragging a point, a finger on the numbers scrolling — a story grid\'s too), the student\'s line and the paper\'s four across the window (' + sweepN + ' grids of sets 1–300 in Node, and on the page), the pager\'s map, dark ≥ 3:1, no motion');
 };

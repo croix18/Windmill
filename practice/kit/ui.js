@@ -183,8 +183,10 @@ function bxFit(a){
   if (ws.length < 2) return;
   var one = ws.reduce(function(s, w){ return s + w; }, 0) + gap * (ws.length - 1);
   var cols = one <= A + 0.5 ? 0 : Math.max(1, Math.min(ws.length - 1, Math.floor((A + gap + 0.5) / (Math.max.apply(null, ws) + gap))));
+  var was = r.className + '|' + r.style.getPropertyValue('--bxc');
   if (cols){ if (!r.classList.contains('bxcols')) r.classList.add('bxcols'); if (r.style.getPropertyValue('--bxc') !== String(cols)) r.style.setProperty('--bxc', String(cols)); }
   else if (r.classList.contains('bxcols')){ r.classList.remove('bxcols'); r.style.removeProperty('--bxc'); if (!r.getAttribute('style')) r.removeAttribute('style'); }
+  if (was !== r.className + '|' + r.style.getPropertyValue('--bxc') && typeof keysRefit === 'function') keysRefit(a);   /* the keypad follows its box's row */
 }
 var BXW = typeof WeakMap === 'function' ? new WeakMap() : null, BXQ = null;
 var BXRO = typeof ResizeObserver === 'function' ? new ResizeObserver(function(es){
@@ -804,10 +806,26 @@ function openRung(it, to){
     R.rung = to;
     if (R.v !== 'right'){ R.hinted = true; if (to >= 3){ R.shown = true; if (R.first === null) R.first = false; } }   /* help before the point: the point then comes from one on your own */
     if (to >= 3){ var sol = solOf(it); R.steps = sol ? sol.length : 1; S.walkOpen[it.id] = false; }
+    helpAcross(it, to);                                                                /* and on its question's other parts not yet right (ruling 32) */
     if (!S.running && !S.done && !it.extra) start();
     save(); paintItem(it); paintScore();
   }
   var el = $('rg' + it.id + '-' + to); if (el){ el.focus({preventScroll: true}); if (el.scrollIntoView) el.scrollIntoView({block: 'nearest'}); }
+}
+/* help on one part is help on every part of its question not yet right (28 Nov 2026, ruling 32: A7 Unit 10's Q9(b) Hint 3 draws the
+   line, which gives Q9(a)'s table away, and (a) then still earned "Correct on the first try"). Any rung (the worked solution after
+   a right answer too) and the walkthrough count on each of those parts exactly as if opened there — R.hinted, and with the worked
+   solution R.shown and a first try that is not first — so the scoring, the saved record and My results are those of help on that
+   part; R.via keeps the parts whose help counted. Their own ladders stay shut (nothing of theirs is shown). A part already right
+   keeps its record; a fresh one ("Try a similar one") has numbers of its own, so help on it counts on it alone. */
+function helpAcross(it, to){
+  if (!it || it.extra || !it.item) return;
+  ITEMS.forEach(function(o){
+    if (o === it || o.item !== it.item) return; var R = res(o); if (R.v === 'right') return;
+    R.hinted = true; if (to >= 3){ R.shown = true; if (R.first === null) R.first = false; }
+    R.via = R.via || []; if (R.via.indexOf(it.id) < 0) R.via.push(it.id);
+    paintItem(o);
+  });
 }
 function lastFeedback(it){ var R = S.res[it.id]; return R && R.v ? judgeAns(it, R.lastAns, R.tries - 1) : null; }   /* [W-6] recomputed, never stored */
 function hostOf(it){ return document.querySelector('[data-host="' + it.id + '"]'); }
@@ -953,7 +971,7 @@ function walkFocus(it){
   var t = wl.querySelector('li.cur .wopt:not([disabled])') || wl.querySelector('#wn' + it.id) || wl.querySelector('.wclose');
   if (t) t.focus({preventScroll: true});
 }
-function walkStart(it){ var R = res(it); if (R.v !== 'right') R.hinted = true;                  /* help before the point: the point then comes from one on your own */ S.walkOpen[it.id] = true; wstate(it); if (!S.running && !S.done && !it.extra) start(); save(); paintItem(it); paintScore(); walkFocus(it); }
+function walkStart(it){ var R = res(it); if (R.v !== 'right') R.hinted = true;                  /* help before the point: the point then comes from one on your own */ helpAcross(it, 2); S.walkOpen[it.id] = true; wstate(it); if (!S.running && !S.done && !it.extra) start(); save(); paintItem(it); paintScore(); walkFocus(it); }
 function walkPick(id, k, j){ var it = byId(id), st = walkOf(it), W = wstate(it), s = st[k]; if (k !== W.i) return;
   if (s.opts[j].ok){ W.i++; delete W.bad[k]; } else { W.wrong[k + '.' + j] = 1; W.bad[k] = j; }
   save(); paintItem(it); walkFocus(it); }
@@ -1019,7 +1037,7 @@ function coarse(){ try { return !!(window.matchMedia && matchMedia('(pointer: co
 var keys = document.createElement('div'); keys.className = 'keys'; keys.hidden = true;
 /* times is a dot (15 Nov 2026; Croix: x is always a variable): the key named × (it types *) shows ·, its name kept for the unit's keys */
 var KSHOW = {'×': '·'};
-var KEYBTNS = KEYPAD.map(function(k){ var b = document.createElement('button'); b.type = 'button'; if (k.tpl) { b.className = 'ktpl'; b.innerHTML = '<span class="kfr" aria-hidden="true"><i></i><i></i></span>'; } else { b.textContent = KSHOW[k.label] || k.label; if (k.label.length > 2) b.className = 'kwide'; } if (k.kinds) b.dataset.kinds = k.kinds.join(' '); b.tabIndex = -1; b.setAttribute('aria-label', 'Insert ' + (k.say || k.label)); b.dataset.k = k.label; b.dataset.g = krank(k) < KREL ? 'op' : 'rel'; keys.appendChild(b); return b; });   /* [R1-9] not a tab stop */
+var KEYBTNS = KEYPAD.map(function(k){ var b = document.createElement('button'); b.type = 'button'; if (k.tpl) { b.className = 'ktpl'; b.innerHTML = '<span class="kfr" aria-hidden="true"><i></i><i></i></span>'; } else { b.textContent = KSHOW[k.label] || k.label; if (k.label.length > 2) b.className = 'kwide'; } if (k.kinds) b.dataset.kinds = k.kinds.join(' '); b.tabIndex = -1; b.setAttribute('aria-label', k.set ? k.label : 'Insert ' + (k.say || k.label));   /* a key that sets the box is spoken by its label, "Yes" (28 Nov 2026, ruling 27) */ b.dataset.k = k.label; b.dataset.g = krank(k) < KREL ? 'op' : 'rel'; keys.appendChild(b); return b; });   /* [R1-9] not a tab stop */
 /* the rows: the keys this box shows, in as few rows as fit between the box's left edge and the row's right edge, split evenly */
 var KGAP = 6, KGROUP = 14;
 function px(v){ return parseFloat(v) || 0; }
@@ -1071,12 +1089,24 @@ document.addEventListener('focusin', function(e){
   KEYBTNS.forEach(function(b){ var ks = b.dataset.kinds; b.hidden = kind === 'bank' ? !(ks && ks.split(' ').indexOf('bank') >= 0) : !!ks && ks.split(' ').indexOf(kind) < 0; if (!b.hidden) shown++; });
   if (!shown){ hideKeys(); keys.target = null; return; }
   var y0 = t.getBoundingClientRect().top;
-  var row = t.closest('.ans') || t.parentNode; keys.target = t; row.parentNode.insertBefore(keys, row); keys.hidden = false;
+  keys.target = t; placeKeys(t); keys.hidden = false;
   layoutKeys(t);
   var dy = t.getBoundingClientRect().top - y0; if (dy) window.scrollBy(0, dy);
 });
+/* where the keypad goes: over the box's own row (28 Nov 2026, ruling 27: when a part's boxes wrap as columns, a keypad over the whole
+   row sat over the boxes of the rows above the box being typed in — at 360 px the Yes and No keys over the y box). A box in a
+   later row of wrapped boxes (.bxcols): the keypad goes into the boxes' grid, a row of its own, just before that row's first box;
+   any other box, as before: just before its answer row. */
+function placeKeys(t){
+  var row = t.closest('.ans') || t.parentNode, r = t.closest('.bxs.bxcols'), bx = t.closest('.bx'), cols = r ? parseInt(r.style.getPropertyValue('--bxc'), 10) || 0 : 0;
+  if (r && bx && cols > 0){ var bxs = Array.prototype.filter.call(r.children, function(e){ return e.classList.contains('bx'); }), k = bxs.indexOf(bx), at = k - k % cols;
+    if (k >= cols && bxs[at]){ if (keys.parentNode !== r || keys.nextSibling !== bxs[at]) r.insertBefore(keys, bxs[at]); return; } }
+  if (keys.parentNode !== row.parentNode || keys.nextSibling !== row) row.parentNode.insertBefore(keys, row);
+}
 /* a turned phone or a resized window: the same keys, laid out again for the new width, the box kept where it was */
 window.addEventListener('resize', function(){ var t = keys.target; if (keys.hidden || !t || !document.body.contains(t)) return; var y0 = t.getBoundingClientRect().top; layoutKeys(t); var dy = t.getBoundingClientRect().top - y0; if (dy) window.scrollBy(0, dy); });
+/* a row of boxes fitted again (bxFit: a turned phone) with the keypad at one of its boxes: the keypad goes where that box's row now is */
+function keysRefit(a){ if (!keys) return; var t = keys.target; if (keys.hidden || !t || !a.contains(t)) return; var y0 = t.getBoundingClientRect().top; placeKeys(t); layoutKeys(t); var dy = t.getBoundingClientRect().top - y0; if (dy) window.scrollBy(0, dy); }
 function hideKeys(){ if (keys.hidden) return; var a = document.activeElement, y0 = a && a.getBoundingClientRect ? a.getBoundingClientRect().top : null; keys.hidden = true; if (y0 != null){ var dy = a.getBoundingClientRect().top - y0; if (dy) window.scrollBy(0, dy); } }
 document.addEventListener('input', function(e){
   var t = e.target;
@@ -1494,7 +1524,7 @@ function mcOf(p){
       tag = CG.keyText(CG.graphOf(p));
     } else if (p.kind === 'lgraph'){                         /* a line to graph (27 Nov 2026): four graphs — the key, the unit's named mistakes, else the kit's — each a line alone */
       var ls = LG.choices(p, U.choices(p) || []); if (!ls) return null;
-      all = ls.map(function(l){ return '<span class="plgc">' + LG.svg(p, null, {mode: 'key', line: l, cls: 'lg-choice'}) + '</span>'; });
+      all = ls.map(function(l){ return '<span class="plgc">' + LG.svg(p, null, {mode: 'key', line: l, cls: 'lg-choice', paper: LG.choiceMM(p)}) + '</span>'; });   /* numbers at 9 pt (ruling 26) */
       tag = LG.keyText(p);
     } else {
       var key = p._ekey != null ? p._ekey : V.key(p), seen = [mcSame(key)], wrong = [];

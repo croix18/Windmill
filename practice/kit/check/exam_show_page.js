@@ -11,6 +11,9 @@
    - a lesson test (16 Nov 2026; DESIGN.md "Lesson tests"), where the unit has a lesson bank: a seed drawn on one lesson
      (Kit.ExamLesson.draw) and its payload with scope: the cards are that lesson test's sheet, every part with its key, the head
      names the lesson; the same payload without its scope, or with a lesson the unit has not, refused;
+   - a line on a grid (27 Nov 2026): the student's points drawn from each form an answer comes back in, the line across the window
+     to its edges — a story's wrong line that leaves its key's domain inside the window too (28 Nov 2026, ruling 20) — and the
+     grid's card still;
    - without #test= nothing is different: no view, #set-N as before;
    - the student page (the folder above) does not hold exam_show.js.
    With --shots: light, dark, 400 px, the print as a PDF, and a refused line. */
@@ -87,17 +90,37 @@ if (!m) { console.log('exam show: not a unit id'); process.exit(1); }
      the key's own text, "(x, y), (x, y)" and JSON pairs, a wrong answer, one point; markup (above) draws nothing */
   if (T.items.some(it => it.type === 'lgraph')) {
     const LG = require(path.join(KIT, 'lgraph.js')); let k = 0;
+    /* a story's graph (a domain): a wrong line through the key's start that is still inside the window where the key's domain ends —
+       drawn across the window, clipped to it, never cut where the key ends (28 Nov 2026, ruling 20: (0, 50) and (1, 45) stopped in
+       mid-air at (4, 30), telling the student where the graph ends) */
+    const nv = t => { t = String(t); const i = t.indexOf('/'); return i > 0 ? +t.slice(0, i) / +t.slice(i + 1) : +t; };
+    const pastDom = x => { if (!Array.isArray(x.domain)) return null; const G = x.grid, X0 = nv(G.x[0]), X1 = nv(G.x[1]), Y0 = nv(G.y[0]), Y1 = nv(G.y[1]), xs = nv(G.xs == null ? 1 : G.xs), ys = nv(G.ys == null ? 1 : G.ys);
+      const d0 = nv(x.domain[0]), d1 = nv(x.domain[1]), s = LG.keyAns(x)[0], sx = nv(s[0]), sy = nv(s[1]), km = nv(x.line.m), at = d1 < X1 - 1e-9 ? d1 : d0 > X0 + 1e-9 ? d0 : null; if (at == null) return null;
+      for (let i = 0; X0 + i * xs <= X1 + 1e-9; i++) for (let j = 0; Y0 + j * ys <= Y1 + 1e-9; j++) { const qx = X0 + i * xs, qy = Y0 + j * ys; if (Math.abs(qx - sx) < 1e-9) continue;
+        const m = (qy - sy) / (qx - sx), y = sy + m * (at - sx); if (Math.abs(m - km) < 1e-9 || y <= Y0 + ys / 2 || y >= Y1 - ys / 2) continue;
+        return [[s[0], s[1]], LG.pointAt(x, i, j)]; }
+      return null; };
+    const fmtPts = (pts, f) => f === 1 ? pts.map(q => '(' + q[0].replace('-', '−') + ', ' + q[1].replace('-', '−') + ')').join(', ') : f === 2 ? JSON.stringify(pts) : 'lgraph:' + pts.map(q => q.join(',')).join('|');
+    const past = {};
     const lgParts = T.items.map(it => { if (it.type !== 'lgraph') return [it.id, Array.isArray(it.key) ? it.key.join(', ') : String(it.key), 'right', it.key];
-      const kp = LG.keyAns(it.x), w = LG.wrongAns(it.x), f = (k++) % 4, pts = f === 2 ? w : f === 3 ? kp.slice(0, 1) : kp;
-      const text = f === 0 ? it.key : f === 1 ? pts.map(q => '(' + q[0].replace('-', '−') + ', ' + q[1].replace('-', '−') + ')').join(', ') : f === 2 ? JSON.stringify(pts) : 'lgraph:' + pts.map(q => q.join(',')).join('|');
+      const kp = LG.keyAns(it.x), w = LG.wrongAns(it.x), f = (k++) % 4, pd = pastDom(it.x);
+      if (pd) { past[it.id] = pd; return [it.id, fmtPts(pd, f === 3 ? 0 : f), 'wrong', it.key]; }
+      const pts = f === 2 ? w : f === 3 ? kp.slice(0, 1) : kp;
+      const text = f === 0 ? it.key : fmtPts(pts, f);
       return [it.id, text, f === 0 || f === 1 ? 'right' : 'wrong', it.key]; });
     await p.goto(base + '#test=' + b64u(JSON.stringify({ v: 1, course: m[1], unit: +m[2], seed: T.seed, cv: T.cv, kit: T.kit, code: 'K7QF2M9DX4TB', points: 1, of: T.items.length, parts: lgParts }))); await p.reload();   /* a new #test= on the same page is only a hash change */
     if ((await shown(p)).state !== 'shown') fail('a payload with readable graphs was not shown');
     const drawn = await p.evaluate(ids => ids.map(id => { const r = document.querySelector('#xShow [data-xs="' + id + '"]'), g = r && r.querySelector('.xsans .xsgraph svg');
-      return g ? { pts: Array.from(g.querySelectorAll('.lgpt')).map(e => [e.dataset.x, e.dataset.y]), lines: g.querySelectorAll('.lgln').length, alt: g.getAttribute('aria-label') } : null; }), T.items.filter(it => it.type === 'lgraph').map(it => it.id));
-    let n = 0; T.items.filter(it => it.type === 'lgraph').forEach((it, i) => { const want = LG.parseAnswer(it.x, lgParts.find(q => q[0] === it.id)[1]), d = drawn[i];
-      if (!d || JSON.stringify(d.pts) !== JSON.stringify(want) || d.lines !== (want.length >= 2 ? 1 : 0) || d.alt !== LG.say(it.x, want)) fail(it.id + ': the student\'s graph drawn ' + JSON.stringify(d) + ', not ' + JSON.stringify(want)); else n++; });
-    ok(n + ' lines on a grid drawn under "Answered" as the student placed them (the key\'s text, "(x, y)" pairs, JSON, one point)');
+      const ln = g && g.querySelector('.lgln');
+      return g ? { pts: Array.from(g.querySelectorAll('.lgpt')).map(e => [e.dataset.x, e.dataset.y]), lines: g.querySelectorAll('.lgln').length, alt: g.getAttribute('aria-label'), ends: ln ? [[+ln.getAttribute('x1'), +ln.getAttribute('y1')], [+ln.getAttribute('x2'), +ln.getAttribute('y2')]] : null } : null; }), T.items.filter(it => it.type === 'lgraph').map(it => it.id));
+    let n = 0, nPast = 0; T.items.filter(it => it.type === 'lgraph').forEach((it, i) => { const want = LG.parseAnswer(it.x, lgParts.find(q => q[0] === it.id)[1]), d = drawn[i];
+      if (!d || JSON.stringify(d.pts) !== JSON.stringify(want) || d.lines !== (want.length >= 2 ? 1 : 0) || d.alt !== LG.say(it.x, want)) fail(it.id + ': the student\'s graph drawn ' + JSON.stringify(d) + ', not ' + JSON.stringify(want)); else n++;
+      /* the student's line reaches the window's edge at both ends (ruling 20), a story's past where its key ends too */
+      if (d && d.ends) { const gm = LG.geom(it.x), x0 = gm.mL, x1 = gm.mL + gm.nx * gm.C, y0 = gm.mT, y1 = gm.mT + gm.ny * gm.C, edge = ([u, v]) => Math.abs(u - x0) < 0.6 || Math.abs(u - x1) < 0.6 || Math.abs(v - y0) < 0.6 || Math.abs(v - y1) < 0.6;
+        if (!edge(d.ends[0]) || !edge(d.ends[1])) fail(it.id + ': the student\'s line ends at ' + JSON.stringify(d.ends) + ', not at the window\'s edges (' + [x0, y0, x1, y1].map(v => Math.round(v)).join(', ') + ')' + (past[it.id] ? ' — cut where the key\'s domain ends' : ''));
+        else if (past[it.id]) nPast++; } });
+    ok(n + ' lines on a grid drawn under "Answered" as the student placed them (the key\'s text, "(x, y)" pairs, JSON, one point), each across the window to its edges' + (nPast ? ', ' + nPast + ' a story\'s wrong line past where its key ends' : ''));
+    if (Object.keys(past).length && !nPast) fail('no story\'s wrong line was drawn past where its key ends');
     /* the card is the question as drawn, still: no "Tap two points …", no Start over, and the grid takes no focus or press (27 Nov 2026) */
     const still = await p.evaluate(ids => ids.map(id => { const h = document.querySelector('#xShow [data-host="' + id + '"]'), gg = h && h.querySelector('.lgg');
       const shown = h ? Array.from(h.querySelectorAll('.lghow, .lgacts, .lgclr, .lgtz')).filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => e.className) : ['no card'];

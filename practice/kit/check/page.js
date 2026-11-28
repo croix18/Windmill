@@ -3,7 +3,8 @@
    B. the Apple-review flows: Cancel closes the confirm; the same answer again is not another try; focus after Hint,
       Show me how, Try another, a right answer (Next) and Close; Show this step after two misses; Finish marks typed but
       unchecked answers; results buttons practise in "Check as I go"; test mode says only "can't read this yet";
-      tap targets; the keypad is not a tab stop; a bad link does not open another set; no page errors.
+      tap targets; the keypad is not a tab stop; a bad link does not open another set; no page errors; help on one part counts on
+      its question's other parts not yet right (9c, 28 Nov 2026, ruling 32).
    C–Y: see each part below (T, several boxes in one part; U, a walkthrough's order and no × — 15 Nov 2026; V, a circle graph the student builds, check/cgraph_page.js; W, scratch paper, check/scratch_page.js; Y, a line the student graphs on a grid, check/lgraph_page.js, 27 Nov 2026). A–Q see every question on one screen (the checks' switch, window.KIT_PAGER_OFF); R checks the
    pager — one question at a time, as on the FAST (pager.js, 14 Nov 2026) — as students have it (check/pager_page.js). */
 const path = require('path');
@@ -26,6 +27,8 @@ function itemsOf(seed) {
   }));
   return out;
 }
+/* the question a part is in (its section and item: a lettered question's parts share it) */
+const qOf = it => it.pos.split('.').slice(0, 2).join('.');
 /* a graph the student builds (kit kind nline, 7 Nov 2026): the point by the keyboard (Home, then → a step at a time), the dot
    and the arrow by their own buttons — the way a student without a mouse does it */
 const NLK = require('../nline.js');
@@ -213,7 +216,10 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     if (!(await p.isVisible('#result'))) fail('no results after Finish'); }
   /* 9b. the point comes from one on your own (24 Oct 2026): help never earns it, a fresh one solved unaided does; a miss
      clears after two in a row; a blank at Finish is a miss */
-  await fresh(p, 781); { const tx = itemsOf(781).filter(i => i.kind === 'text'), [A, B, Cc, Dd, E5] = tx;
+  /* five typed parts of five questions: help on a part counts on its question's other parts (ruling 32, 9c below), so two parts of
+     one question here would carry each other's help */
+  await fresh(p, 781); { const tx = itemsOf(781).filter(i => i.kind === 'text').filter((i, k, a) => a.findIndex(j => qOf(j) === qOf(i)) === k), [A, B, Cc, Dd, E5] = tx;
+    const sibs = it => itemsOf(781).filter(o => qOf(o) === qOf(it) && o.id !== it.id).length;   /* the other parts of its question */
     const store = k => p.evaluate(([pre, k]) => JSON.parse(localStorage.getItem(pre + k) || 'null'), [U.id + '.', k]);
     const bar = () => p.$eval('#score', e => e.textContent);
     const resOf = async id => (await state(p, 781)).res[id] || {};
@@ -266,7 +272,10 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     if (!/Best run this set: 2 in a row — a new record/.test(await p.$eval('#result', e => e.textContent))) fail('end panel has no best run line');
     const rec = await store('record'); if (!rec || rec.n !== 2) fail('the record run was not kept: ' + JSON.stringify(rec));
     const ft = await p.$eval('#result', e => e.textContent); if (!/Right on the first try: 3 \/ /.test(ft)) fail('end panel first-try line: ' + (ft.match(/Right on the first try.{0,12}/) || [''])[0]);
-    { const ef = await p.$eval('#result .effort', e => e.textContent).catch(() => ''); if (!/Solved without help: 2 · With a hint: 2 · Saw the solution: 0/.test(ef)) fail('end panel effort line: "' + ef + '" (A on its own, B and C with a hint, D on its own by its fresh ones)'); }
+    /* A on its own, B and C with a hint, D on its own by its fresh ones; and (ruling 32) B's and C's questions' other parts with a hint,
+       A's with the solution (A's worked solution, opened after its point, counts on them) */
+    { const ef = await p.$eval('#result .effort', e => e.textContent).catch(() => ''), want = 'Solved without help: 2 · With a hint: ' + (2 + sibs(B) + sibs(Cc)) + ' · Saw the solution: ' + sibs(A);
+      if (ef.indexOf(want) < 0) fail('end panel effort line: "' + ef + '", not "' + want + '" (A on its own, B and C with a hint, D on its own by its fresh ones; ' + sibs(A) + ', ' + sibs(B) + ' and ' + sibs(Cc) + ' other parts in A\'s, B\'s and C\'s questions)'); }
     /* item 5: a chip per section — Secure ≥ 80% right on the first check with no help, Getting there ≥ 50%, else Not yet — as
        a word and an icon, not colour alone */
     { const st = await state(p, 781), its = itemsOf(781), g = U.generate(781), want = g.sections.map((sec, si) => { const mine = its.filter(i => +i.pos.split('.')[0] === si), al = mine.filter(i => { const R = st.res[i.id]; return R && R.first === true && !R.helped; }).length, pc = mine.length ? al / mine.length : 0; return pc >= 0.8 ? 'Secure' : pc >= 0.5 ? 'Getting there' : 'Not yet'; });
@@ -274,6 +283,63 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
       if (JSON.stringify(chips.map(c => c.word)) !== JSON.stringify(want)) fail('end panel chips ' + JSON.stringify(chips.map(c => c.word)) + ', expected ' + JSON.stringify(want));
       if (chips.some(c => !c.icon || !c.title)) fail('a chip without its icon or its section: ' + JSON.stringify(chips)); }
     const nf = Object.entries((await state(p, 781)).res).filter(([k, r]) => !/x\d+$/.test(k) && r.first === true).length; if (nf !== 3) fail('first-try count ' + nf + ', expected 3 (A, B and C were right on their first check)'); }
+  /* 9c. help on one part is help on its question's other parts not yet right (28 Nov 2026, ruling 32: A7 Unit 10's Q9(b) Hint 3
+     draws the line, which gives Q9(a)'s table away, and (a) still earned "Correct on the first try") — exactly as if opened on each
+     of them: the scoring, the saved record (after a reload too), My results and the end panel; their own ladders stay shut; a part
+     already right keeps its record; help on a fresh one counts on it alone. On the first lettered question of sets 1–300. */
+  { let sd = 0, Q = null;
+    for (let s0 = 1; s0 <= 300 && !Q; s0++) { const its = itemsOf(s0); for (const it of its) { const o = its.filter(j => qOf(j) === qOf(it) && j.id !== it.id); if (o.length) { Q = [it].concat(o); sd = s0; break; } } }
+    if (!Q) console.log('B. 9c: no lettered question on sets 1–300 — help across parts not checked');
+    else {
+      const a = Q[0], b2 = Q[Q.length - 1], others = Q.slice(1);   /* (a), and the question's last part */
+      const R = async id => (await state(p, sd)).res[id] || {};
+      const cardOf = id => p.$eval('#fb' + id, e => e.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
+      const shut = id => p.evaluate(id => { const st = document.getElementById('st' + id); return !st || st.hidden; }, id);
+      const myRow = async id => { await more(p); await p.click('#bPrint'); await p.click('[data-print="res"]'); await p.waitForTimeout(80);
+        const t = await p.evaluate(id => { const r = Array.from(document.querySelectorAll('#printview .pans2 tr')).find(x => x.cells[0] && x.cells[0].textContent.trim() === id); return r ? { v: r.cells[2].textContent.replace(/\s+/g, ' ').trim(), bulb: !!r.cells[2].querySelector('.tag.hu') } : null; }, id);
+        await p.click('#pvClose'); return t; };
+      /* a clean start: the page saves a running set as it is put away (a reload's pagehide), so: clear, reload, clear, reload */
+      const clean = async () => { await p.goto(url + '#set-' + sd); for (let k = 0; k < 2; k++) { await p.evaluate(() => { try { localStorage.clear(); } catch (e) {} }); await p.reload(); } await p.waitForTimeout(150); };
+      const at = 'help across parts (' + Q.map(x => x.id).join(', ') + ', set ' + sd + '): ';
+      /* Hint 1 on the last part, then (a) right on its first check: helped, no point, the card and My results say so, after a reload too */
+      await clean(); await rungTo(p, b2.id, 1);
+      { const r = await R(a.id); if (!r.hinted || !(r.via || []).includes(b2.id) || r.shown) fail(at + 'Hint 1 on ' + b2.id + ' leaves ' + a.id + ' ' + JSON.stringify(r)); }
+      if (!(await shut(a.id))) fail(at + a.id + '\'s own ladder opened with ' + b2.id + '\'s Hint 1');
+      if (!(await p.$('#mo' + a.id + ' [data-another]'))) fail(at + a.id + ' does not offer "Try a similar one" (the way to its point) after ' + b2.id + '\'s Hint 1');
+      await answer(p, a); await check(p, a.id);
+      for (const when of ['', ' after a reload']) {
+        if (when) { await p.reload(); await p.waitForTimeout(150); }
+        const r = await R(a.id), c = await cardOf(a.id);
+        if (!(r.first === true && r.helped === true && r.earned === false)) fail(at + a.id + ' right after ' + b2.id + '\'s Hint 1' + when + ': first/helped/earned = ' + [r.first, r.helped, r.earned]);
+        if (/first try/.test(c) || !/✓ Correct/.test(c) || !/One on your own earns the point/.test(c)) fail(at + a.id + '\'s card' + when + ': "' + c.slice(0, 90) + '"');
+        if (!/^0 earned/.test(await p.$eval('#score', e => e.textContent))) fail(at + 'the bar' + when + ': ' + await p.$eval('#score', e => e.textContent)); }
+      { const m = await myRow(a.id); if (!m || !/^✓ First check/.test(m.v) || !m.bulb) fail(at + 'My results says ' + JSON.stringify(m) + ' for ' + a.id + ' (✓ First check, Hint used)'); }
+      /* the worked solution on (a), then the question's other parts right: each after seeing the steps; the end panel counts them */
+      await clean(); await rungTo(p, a.id, 3);
+      for (const o of others) { const r = await R(o.id); if (!(r.shown && r.hinted && r.first === false)) fail(at + a.id + '\'s Hint 3 leaves ' + o.id + ' ' + JSON.stringify(r)); if (!(await shut(o.id))) fail(at + o.id + '\'s own ladder opened with ' + a.id + '\'s Hint 3'); }
+      await answer(p, b2); await check(p, b2.id);
+      { const r = await R(b2.id), c = await cardOf(b2.id); if (r.earned !== false || !/Correct after seeing the steps/.test(c)) fail(at + b2.id + ' right after ' + a.id + '\'s Hint 3: earned ' + r.earned + ', "' + c.slice(0, 90) + '"'); }
+      { const m = await myRow(b2.id); if (!m || !/^✓ After seeing the steps/.test(m.v)) fail(at + 'My results says ' + JSON.stringify(m) + ' for ' + b2.id + ' (✓ After seeing the steps)'); }
+      await p.click('#bFinish'); await p.click('#cy'); await p.waitForTimeout(100);
+      { const ef = await p.$eval('#result .effort', e => e.textContent).catch(() => ''), want = 'Solved without help: 0 · With a hint: 0 · Saw the solution: ' + Q.length;
+        if (ef.indexOf(want) < 0) fail(at + 'the end panel says "' + ef + '", not "' + want + '"'); }
+      /* the worked solution after a right answer counts on the parts not yet right; the right part keeps its point */
+      await clean(); await answer(p, b2); await check(p, b2.id); await rungTo(p, b2.id, 3);   /* after a right answer only rung 3's button is there: "See the worked solution" */
+      { const rb = await R(b2.id), ra = await R(a.id); if (rb.earned !== true || rb.shown) fail(at + b2.id + '\'s worked solution after its point: ' + JSON.stringify(rb));
+        if (!(ra.shown && ra.first === false)) fail(at + b2.id + '\'s worked solution after its point leaves ' + a.id + ' ' + JSON.stringify(ra)); }
+      /* a part already right keeps its record */
+      await clean(); await answer(p, a); await check(p, a.id); await rungTo(p, b2.id, 3);
+      { const r = await R(a.id), c = await cardOf(a.id); if (!(r.earned === true && r.first === true && !r.helped && !r.via) || !/Correct on the first try/.test(c)) fail(at + a.id + ', right, then ' + b2.id + '\'s Hint 3: ' + JSON.stringify(r) + ', "' + c.slice(0, 60) + '"'); }
+      /* help on a fresh one counts on it alone */
+      await clean();
+      if (b2.kind === 'mc') { const k = (b2.x.correct + 1) % b2.x.opts.length; await p.evaluate(([q, k]) => { const i = document.querySelector('input[name="q' + q + '"][value="' + k + '"]'); if (i) i.click(); }, [b2.id, k]); }   /* a choice: one that is not the key */
+      else await wrongOf(p, b2);
+      await check(p, b2.id);
+      if (!(await p.$('[data-another="' + b2.id + '"]'))) fail(at + 'no "Try a similar one" after a wrong ' + b2.id + ' (' + (await cardOf(b2.id)).slice(0, 60) + ')');
+      else { await p.evaluate(id => document.querySelector('[data-another="' + id + '"]').click(), b2.id); await p.waitForTimeout(80); await rungTo(p, b2.id + 'x1', 1);
+        const rx = await R(b2.id + 'x1'), r = await R(a.id); if (!rx.hinted) fail(at + 'Hint 1 on the fresh ' + b2.id + 'x1 did not open'); else if (r.hinted || r.via) fail(at + 'Hint 1 on a fresh one counted on ' + a.id + ': ' + JSON.stringify(r)); }
+      console.log('B. 9c: help across parts on ' + Q.map(x => x.id).join(', ') + ' (set ' + sd + '): Hint 1, the worked solution, after a right answer, a part right before, a fresh one');
+    } }
   /* 10. test mode: only "can't read this yet"; results' buttons practise with checking */
   await fresh(p, 779); await p.click('.mode button[data-mode="test"]');
   { const i3 = itemsOf(779).filter(i => i.kind === 'text')[0]; await p.fill('#a' + i3.id, '((3'); await p.focus('#bFinish');

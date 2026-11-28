@@ -148,7 +148,8 @@ miss); **Hint 2 · The first step** is the worked solution's first line (with "S
   rung open at the first check. A set saved before the ladder reads its Show me how as rung 3 and its Hint as rung 1.
 - **Scoring is unchanged:** the point is earned only by a first check with no rung open, on the question or a fresh one; a
   rung opened before the first check is the bulb; rung 3 before any check makes the first try "not first" (as Show me how
-  did). The first-try store is never rewritten. A rung opened after a right answer changes nothing.
+  did). The first-try store is never rewritten. A rung opened after a right answer changes nothing for that part. Help on one part
+  is help on every other part of its question not yet right, as if opened there (28 Nov 2026, ruling 32, below).
 - **Effort, beside correctness:** the end panel says *"Solved without help: 7 · With a hint: 2 · Saw the solution: 1"* — each
   question counted once, by the most help opened before it was right (its fresh ones too); in *Check as I go* only.
 
@@ -1081,6 +1082,11 @@ whose paper says "Give its x and its y"). Now a unit may give a part labeled box
   boxed place to it at 360, 390 and 1280 px.
   **A key that sets.** A keypad key may say `set: true`: it writes its text over the box's whole value (a Yes key types "yes" whatever
   the box held), where any other key goes in at the caret; part T's keypad test expects exactly the key's text for such a key.
+  Such a key is spoken by its label, "Yes" — every other key is "Insert" and its `say` (28 Nov 2026, ruling 27).
+  **The keypad over its box's row** (28 Nov 2026, ruling 27: at 360 px the Yes and No keys sat over the y box when Q1's two boxes
+  wrapped to two rows): a box in a later row of wrapped boxes gets the keypad inside the boxes' grid, a row of its own just before
+  its row's first box; any other box, as before, just before its answer row. When a row is fitted again with the keypad at one of
+  its boxes (a turned phone), the keypad goes where that box's row now is.
   **The checks' wrong answer.** No kit check assumes what a part's boxes read: "987654" in a yes-or-no box reads as nothing, so it
   is not a try, and part B and the pager's check (part R) fell over on Unit 10's Q1. Where a check needs a wrong answer that counts
   as a try, it types the part's key with only its first box that reads as a number changed to the key's value plus 1, written as
@@ -1548,11 +1554,16 @@ unit's plan's ("The contract: part kind `lgraph`"); what it left open is said be
   point there **on release**; while the pointer is down a ghost point (turquoise with the ink's edge, the one live thing) and its
   row and column follow the nearest intersection, and a readout pill says it, "(2, −1)", in the top corner away from the ghost — a
   thumb covers the point it is placing, not the row, the column or the pill. A tap on a point takes it away; a point can be dragged
-  to another intersection. The grid and half a square around it are the touch zone (`touch-action: none`: a touch there plots and
-  does not scroll), so the edge intersections are easy to reach; a touch on the numbers or the names scrolls as usual. The zone is
+  to another intersection. The grid and a margin around it are the touch zone (`touch-action: none`: a touch there plots and
+  does not scroll), so the edge intersections are easy to reach; a touch on the numbers or the names scrolls as usual. The margin
+  is 0.6 of a square but never more than 8 units, so it ends before the axis numbers, which start 10 units from the grid (28 Nov
+  2026, ruling 19: on a story's grid, squares of 31–45 px, 0.6 of a square covered the numbers, and a thumb swiping up on the "4"
+  placed a point instead of scrolling). The zone is
   an HTML box laid over the drawing (`.lgtz`, gone once the grid is locked): Chrome honors `touch-action` on HTML and not on an SVG
   shape, and with a shape in the drawing a finger's drag scrolled the page and lost the drag. Two points
-  draw the line across the window, or for a `domain` part only between the domain's ends; a third is the check (with three not on
+  draw the line across the window, clipped to it — a `domain` part's too (28 Nov 2026, ruling 20, amending the contract's "only
+  between the domain's ends": a wrong line cut where the key's domain ends told the student where the graph ends; a story's window
+  starts at (0, 0), so a falling line ends at the x-axis). A domain is for judging and for drawing the KEY only. A third is the check (with three not on
   one line, the line is drawn through the first two and the live line says which point is off it); **never a fourth**: the line
   under the grid then says "Three points at most. Tap a point to take it away." Points are filled dots in the pen, 12 units
   across; the line is the pen at 2.5 px whatever the size (non-scaling strokes). **Keyboard:** the grid is one Tab stop
@@ -1561,7 +1572,7 @@ unit's plan's ("The contract: part kind `lgraph`"); what it left open is said be
   Space or Enter places or takes away a point at the cursor; Start over clears it. The cursor is a turquoise ring with the ink's
   edge and dashed guides, shown only while the keyboard is in use on the grid (a Tab to it, an arrow, Space) — never after a tap,
   where Chrome counts the focus a tap gives as the keyboard's and a ring would sit on the point just placed (the class `lgkb` on
-  `<html>`, so a question's own markup is the same however it was answered: the test page's reload check compares it). Two polite live lines: the state ("2 points: (0, 2) and (4, −1). The line through them is drawn.") and the cursor as it
+  `<html>`, so a question's own markup is the same however it was answered: the test page's reload check compares it). Two polite live lines: the state ("2 points: (0, 2) and (4, −1). The line through them is drawn.", a story's too) and the cursor as it
   moves ("(2, −1)", "(0, 2), a point"). One muted line under the grid says what to do ("Tap two points on the line. The line is
   drawn through them."; not printed). No typing, so no keypad. **The look in the dark:** the grid lines `#60676F` on the dark
   paper (3.2:1) and `#8A94A0` on white (3.1:1) — light beside the axes, and still ≥ 3:1 as every figure line is; nothing moves, so
@@ -1580,21 +1591,23 @@ unit's plan's ("The contract: part kind `lgraph`"); what it left open is said be
   grid lines light grey, the axes, numbers and names black — and nothing else. The keys (the worksheet's, the make-ups', Tests A
   and B) draw the key's line, or its domain's segment, in ink with its two points and its words ("The line through (0, 2) and
   (4, −1)."; "The segment from (0, 12) to (8, 0)."). The teacher copy shows the key's graph under the item on screen; on a pinned
-  form the graph stays (New version changes its numbers). My results draws the student's own points and line with the live line's
-  words; the test as drawn (`exam_show.js`) draws them too, from the answer read back as points on the grid's intersections
+  form the graph stays (New version changes its numbers). My results draws the student's own points and line (across the window) with the live line's
+  words; the test as drawn (`exam_show.js`) draws them too, the line across the window, from the answer read back as points on the grid's intersections
   (`Kit.LG.parseAnswer`: `lgraph:0,2|4,-1`, "(0, 2), (4, −1)" or JSON pairs — nothing of the text but its numbers reaches the
   drawing); its card above is the question as drawn, still — the line under the grid and Start over hidden as a circle graph's are
   (`exam_show.css`), the grid out of the Tab order and disabled.
 - **The all-multiple-choice paper** prints four graphs two by two under "Which graph shows the line?" (`view.mcLine` may say more):
   the key and three wrong lines, each a line alone on the part's own window — no dots, which would mark the key — the unit's
   (`Unit.choices(part)` → `[{m, b, domain?}]`, each a named mistake, the likeliest first) and then the kit's: the slope's sign
-  flipped; rise and run swapped (m → 1/m); b negated; then m + 1, b + 1, b − 1. A choice keeps the part's domain unless it gives its
-  own; each differs from the key and the others and shows at least a square of line on the window (b negated on a story's grid
-  shows nothing, and is passed over). The key's row draws the key with its words; its place among the four comes from the
+  flipped; rise and run swapped (m → 1/m); b negated; then m + 1, b + 1, b − 1. All four are drawn alike, each line across the
+  window, the key's too — no choice a shorter segment (28 Nov 2026, ruling 20; a `domain` a unit gives a choice is not drawn), so two
+  choices are the same when their lines are; each differs from the key and the others and shows at least a square of line on the
+  window (b negated on a story's grid shows nothing, and is passed over). Each graph is printed at its own width in mm
+  (`Kit.LG.choiceMM`), its numbers 3.2 mm, 9 pt, as the blank grid's floor (28 Nov 2026, ruling 26: they printed at 7.9 pt, the
+  drawing shrunk to its column); the four take the page's whole width, two by two (no indent: a graph is at most 71.1 mm). The key's row draws the key with its words; its place among the four comes from the
   question, as for every part.
 - **The test** (`exam_pool.js`, `exam_unit.js`, `exam/server.js`, `exam/build_exam.py`): the skeleton carries a part's `grid` and a
-  story's `domain` (the window the student plots on, and where the widget draws the student's own line and Home goes) and never
-  its line; the stub drops a `line` if one ever came. `exam/server.js` requires `lgraph.js`, so the site's bundle carries it; the
+  story's `domain` (the window the student plots on, and where Home goes) and never its line; the stub drops a `line` if one ever came. `exam/server.js` requires `lgraph.js`, so the site's bundle carries it; the
   test page inlines it after `cgraph.js`; the pool proves each test with the key's points and a wrong answer (`LG.keyAns`,
   `LG.wrongAns`).
 - **Nothing changes for a unit with no `lgraph` part** (but, by the rulings of the same evening in the boxes section above, a row of
@@ -1676,3 +1689,71 @@ card, on every appearance (hints, worked solutions, walkthrough steps, coach lin
   student sees it. Part L (the lead, 27 Nov 2026): a label on a box (`rect.xlabbg` and its text, a point's coordinates) sits
   centered in a box that hugs it, with even padding, in every card and Hint at 360, 390 and 1280, light and dark.
 - First met by A7 Units 11 and 6 and M7 Unit 10: 63 glossary entries, 60 cards (three singulars open their plural's card).
+
+## 28 Nov 2026 — the A7 Unit 10 review's kit rulings (`lgraph.js`, `ui.js`, `kit.css`)
+The review of A7 Unit 10's practice page found five things in the kit; the lead ruled (the numbers are the review's,
+`A7 Unit 10 Practice Page - Review Rulings.md`):
+- **19 — a swipe on a story grid's numbers scrolls.** On a phone a scroll swipe on a story grid's axis numbers placed a point (set
+  4821 Q9(b) at 390 px: a thumb on the y-number "4" swiped up 200 px, the page did not move, a third point landed at (0, 10)). The
+  touch zone was the grid and 0.6 of a square around it, and a story grid's squares are 31–45 units. Now the margin is 0.6 of a
+  square, 8 units at most (`lgraph.js` `ZM`): the numbers start 10 units from the grid, so the zone ends before them at any size.
+  `hit()` uses the same margin.
+- **20 — the student's line crosses the window.** A wrong line was cut off where the key's domain ends (set 1 Q9(b): (0, 50) and
+  (1, 45) stopped in mid-air at (4, 30), telling the student where the graph ends; on the test as drawn too). Now the student's own
+  line — the widget's, My results', the test as drawn's — is drawn across the window, clipped to it (a story's window starts at
+  (0, 0), so a falling line ends at the x-axis); a `domain` is for judging and for drawing the key only (the key's graph, the
+  keys' rows, Hint 3). The live line says "The line through them is drawn." for a story too. On the all-multiple-choice paper all
+  four graphs are drawn alike, across the window, the key's too: `Kit.LG.choices` gives every choice `domain: null`, and two
+  choices are the same when their lines are. This amends the contract's "only between the domain's ends".
+- **26 — the four graphs' numbers at 9 pt.** They printed at 7.9 pt (the teacher copy's Form A): the drawing shrank to its column
+  (`.plgc` was 2.9 in at most). Now each is printed at its own width in mm, `Kit.LG.choiceMM(part)` — its numbers (13.5 of the
+  drawing's units) 3.2 mm, 9.07 pt, the blank grid's floor — and the four take the page's whole width (`.pchoices.pmc.plg4` has
+  no max-width and no indent: a drawing is at most 300 units, so a graph at most 71.1 mm, and two with their boxes and letters need
+  177 mm of the 179 mm a Letter page leaves them), two by two.
+- **27 — the keypad over its box's row, and a set key spoken by its label.** At 360 the Yes and No keys sat over the y box when
+  Q1's boxes wrapped to two rows, and were spoken "Insert yes". Now a box in a later row of wrapped boxes (`.bxcols`) gets the
+  keypad inside the boxes' grid, a row of its own just before that row's first box (`ui.js` `placeKeys`, `kit.css`
+  `.bxcols > .keys`); any other box as before; a row fitted again (a turned phone) takes the keypad with it (`keysRefit`). A key
+  with `set: true` is spoken by its label ("Yes").
+- **32 — help on one part is help on its question.** A7 Unit 10's Q9(b) Hint 3 draws the line, which gives Q9(a)'s table away, and
+  (a) then still earned "Correct on the first try". Now help opened on a part — any rung, the worked solution (after a right answer
+  too), the walkthrough — counts as help on every other part of the same question that is not yet right, exactly as if it had been
+  opened on that part (`ui.js` `helpAcross`, from `openRung` and `walkStart`): `R.hinted`, and with the worked solution `R.shown`
+  and a first try that is not first, so the scoring (the point, the bulb, the run, the streak and My misses), the saved record
+  (`R.via` keeps the parts whose help counted) and My results (its verdicts, the end panel's effort line) are those of help on that
+  part. Those parts' own ladders stay shut, and they offer "Try a similar one" as the way to their point, as after their own hint.
+  A part already right keeps its record; a fresh one ("Try a similar one") has numbers of its own, so help on it counts on it
+  alone. *Like the real test* has no help before Finish, so a test's score is unchanged.
+- **What changes for a unit.** Rulings 19, 20 and 26 change only a unit with an `lgraph` part (A7 Unit 10). Ruling 27's spoken
+  label changes only a unit with a `set: true` key (A7 Unit 10); its keypad row, only a box in a later row of boxes that wrap,
+  on a touch screen (most of A7 Unit 10's 43 boxed places at 360 and 390 px; 4 of A7 Unit 11's; M7 Unit 7's boxes keep one line
+  there). Ruling 32 changes the scoring of every unit with lettered questions — but only when a student opens help on one part
+  before another part of the question is right; a student who never does scores as before. Where it matters most, a later
+  part's help shows an earlier part's answer (a scan of the help's text for the other part's numbers, 300 sets): A7 Unit 6
+  Q10 and M7 Unit 4 Q3, Q7, Q12, Q15 and Q16 in every set, A7 Unit 11 Q13, A7 Unit 10 Q9 and M7 Unit 7 Q1 and Q4 in about half;
+  the other way, M7 Unit 8 Q20 and M7 Unit 13 Q3 (part (a)'s worked solution shows (b)'s answer) in every set.
+- **Proved:** on the fixture, `check/run.py` (the student page and the teacher copy), `check/pack.js`, `check/exam_server.js`,
+  `exam/build_exam.py` and `check/exam_show_page.js` pass; the same checks with `163d58a`'s `ui.js`, `lgraph.js` and `kit.css`
+  fail on each ruling (part Y: 651 lines short of the window, a story's line cut and called "graph", 7.9 pt, four swipes that
+  placed points; part T: "Insert yes" and "Insert no", 31 keypads over the row before the box's own; part B: 15 of 9c's lines,
+  9b's effort line; the test as drawn: a story's line cut where the key ends). On scratch copies of the courses (A7 as builder
+  U's worktree has it, Unit 10 with it; M7 `827a71d`): A7 Unit 10's part Y, student page and teacher copy, fails on `163d58a`
+  (7.9 pt, the y-number 1200 and the x-number 5 placing points at 360 and 390, 743 lines short) and passes on this kit;
+  `check/page.js` passes on A7 Units 10 and 11 with this kit (Unit 10's part Q aside: its lock is not its sets on either kit —
+  the unit is being changed); and A7 Unit 11, M7 Unit 7 and M7 Unit 10, 20 sets each, built on `163d58a` and on this kit and
+  answered side by side with their keys (no help opened, 1280 px): the sheet, the end panel, the score and the saved record
+  identical.
+- **Checked:** part Y swipes a story grid's y and x numbers at 360 and 390 (CDP touch events) and the page scrolls with nothing
+  placed; draws a story's line through the key's points, and through a point past the domain, across the window; over sets 1–300
+  under Node (`sweepN`), every `lgraph` part's line through two key points and each of its four choices reach the window's edges,
+  no two choices the same line; on the teacher copy the four graphs print their numbers at 9 pt or more at a printed page's width
+  (718 px), two by two, nothing past the edge. `check/exam_show_page.js` draws a story's wrong line that leaves the key's domain
+  inside the window, and every line, to the window's edges. Part T, on a touch screen at 360 and 390, focuses each box of every
+  boxed place that wraps there: the keypad below the rows before the box's own, above that row, over no box, on the screen; and
+  every key of the unit's keypad spoken as it should be. Part B (9c), on the first lettered question of sets 1–300: Hint 1 on its
+  last part, then (a) right on its first check — helped, no point, the card ("One on your own earns the point"), the bar, after a
+  reload, and My results ("✓ First check" with the bulb); the worked solution on (a), then the last part right — "Correct after
+  seeing the steps", My results "✓ After seeing the steps", the end panel's "Saw the solution" for every part of the question;
+  the worked solution after a right answer counting on (a); a part right before keeping its point; Hint 1 on a fresh one counting
+  on nothing else. Part B's five typed parts (9b) are now five questions', and its effort line counts their questions' other parts.
+  Each of these fails on the kit before (`163d58a`) and passes on this one ("Proved", above).
