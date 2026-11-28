@@ -1785,3 +1785,23 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
   marks.
   Built on `929fcf7` and on this kit and answered side by side with their keys, 20 sets at 1280 px, no drag: the sheet, the end
   panel, the score and the saved record identical once the new `.cgtz` is set aside (520 snapshots, one circle each).
+
+## 28 Nov 2026 — the grid's numbers: a comma from 1,000, and never touching (`lgraph.js`; A7 Unit 10's third pass, rulings 49 and 51)
+- **51 — the thousands comma.** Axis numbers of 1,000 or more had none (set 12000 Q9(b): "1000, 1200"; the live line "(8,
+  1400)"), though the rest of the page writes "1,000". Every number the graph shows or speaks now has it from 1,000 up — the axis
+  numbers, the readout, the cursor's words, the live line, the key's words, the four graphs' words, the ladder, the kit's judge
+  lines, the drawings' labels — through `fmt` and `fq` (`grp`: the integer digits only, never a decimal's tail; "1,234.5",
+  "−12,345", "−1,500/7"). `kstr` is unchanged, so `keyText` ("lgraph:8,1400"), the saved points, `parseAnswer` and the points'
+  data stay plain. The axis numbers' widths are measured with their commas, so the margins make room for them.
+- **49 — the axis numbers never touch.** On a −8…8 grid numbered on every line the negative x numbers ran together ("−8−7−6…",
+  −0.4 px apart at 1280; a −7…7 one 2.0 px at 360). The unit's half: a grid wider than −6…6 numbers every second line. The kit's
+  half, part Y: every grid kind of the unit (each `lgraph` part's window, steps, numbering and names over set 4821 and sets
+  1–300, and a part of the check's own whose axis counts to 2,000) is drawn as the page draws it — the widget, in the part's own
+  column — at 360, 390 and 1280 px, and every two neighboring axis numbers must be at least a space apart: 0.3 of their drawn
+  size, side by side on the x-axis, and beyond a digit's height on the y-axis (a −6…6 grid numbered on every line is 4.8 px apart
+  at 360, its space 3.8). The drawn numbers are held to the comma too.
+- **Proved:** part Y passes on the fixture (33 grid kinds) and on A7 Unit 10 as builder U's worktree has it now (254 grid kinds;
+  24,309 numbers shown or spoken). With the wide grids numbered on every line, as set 15151 Q8 was, it fails: "set 23 8 (−7…7) at
+  360 px, −5 and −4 2.0 px apart (a space is 3.9) | set 29 8 (−8…8) at 1280 px, −5 and −4 −0.4 px apart (a space is 6.0)". With
+  `a5ee6a7`'s `lgraph.js` it fails on the comma, on the fixture (its own part's "1000 … 2000") and on A7 Unit 10 (570 numbers;
+  set 2 Q9(b)'s axis "1000 1500 2000 2500").

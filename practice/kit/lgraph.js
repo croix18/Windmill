@@ -54,9 +54,12 @@ function kstr(a) {
   const k = Math.max(two, five), sc = B10 ** BigInt(k), n = a.n * sc / a.d, ng = n < B0, s = (ng ? -n : n).toString().padStart(k + 1, '0');
   return (ng ? '-' : '') + (s.slice(0, s.length - k) + '.' + s.slice(s.length - k)).replace(/0+$/, '').replace(/\.$/, '');
 }
-const fmt = a => kstr(a).replace(/-/g, '−');                 /* as a student reads it: −1.5, −3/4 */
+/* a thousands comma from 1,000 up, as the rest of the page writes numbers (28 Nov 2026, ruling 51: "1000, 1200" on an axis, "(8, 1400)"
+   in the live line) — in every number the graph shows or speaks; never in kstr, so keyText and the saved points stay plain */
+const grp = t => t.replace(/\d+/g, (d, i, all) => all[i - 1] === '.' || d.length < 4 ? d : d.replace(/\B(?=(\d{3})+$)/g, ','));
+const fmt = a => grp(kstr(a)).replace(/-/g, '−');            /* as a student reads it: −1.5, −3/4, 1,200 */
 /* a slope as the part writes its own: a fraction stays a fraction (−3/4, not −0.75) when the part's m is written as one */
-const fq = (a, frac) => frac && !isInt(a) ? (a.n < B0 ? '−' : '') + (a.n < B0 ? -a.n : a.n).toString() + '/' + a.d.toString() : fmt(a);
+const fq = (a, frac) => frac && !isInt(a) ? (a.n < B0 ? '−' : '') + grp((a.n < B0 ? -a.n : a.n).toString()) + '/' + grp(a.d.toString()) : fmt(a);
 const ptw = (x, y) => '(' + fmt(x) + ', ' + fmt(y) + ')';         /* "(4, −1)" */
 
 /* ---------------------------------------------------------------- the part */

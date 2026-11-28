@@ -23,6 +23,10 @@
    - a touch screen at 390 and 360 (a tap places, two draw the line, no keypad, nothing past the edge; a finger on a grid's numbers
      and on a story grid's y and x numbers scrolls and places nothing: ruling 19); the pager's map (answered
      with two points); every stroke and word ≥ 3:1 in the dark; no motion.
+   - every grid kind of the unit (each part's window, steps, numbering and names over set 4821 and sets 1–300, and the check's own
+     part to 2,000) drawn as the page draws it at 360, 390 and 1280 px: every two axis numbers at least a space apart (0.3 of their
+     size; 28 Nov 2026, ruling 49); every number the graph shows or speaks, 1,000 and up, with its thousands comma, keyText plain
+     (ruling 51).
    KIT_LG_SHOTS=<folder> saves screenshots of each state at 390 and 1280, light and dark, and of the paper. */
 'use strict';
 const path = require('path'), fs = require('fs');
@@ -62,6 +66,25 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
         four.forEach((l, k) => { if (!near(es[k], acrossOf(pt, qn(LG.num(l.m)), qn(LG.num(l.b))))) bad.push('set ' + s0 + ' ' + LG.keyText(pt) + ': graph ' + 'ABCD'[k] + ' of the four ' + JSON.stringify(es[k])); });
         if (new Set(four.map(l => qn(LG.num(l.m)) + '|' + qn(LG.num(l.b)))).size !== 4) bad.push('set ' + s0 + ': two of the four graphs are one line'); } })));
     if (bad.length) F(bad.length + ' lines short of the window\'s edge (or alike) over sets 1–300: ' + bad.slice(0, 3).join(' | ')); }
+  /* every number the graph shows or speaks carries the page's thousands comma from 1,000 up, and keyText keeps its plain form (28 Nov
+     2026, ruling 51: A7 Unit 10 set 12000 Q9(b), "1000, 1200" on the axis and "(8, 1400)" in the live line) — under Node, over sets
+     1–300 and a part of the check's own whose axis counts to 2,000: the axis numbers, the live line for the key's points, the readout
+     and the cursor at each of them, the key's words, the four graphs' words, the ladder's lines, the kit's line for each `which` */
+  const OWN = { kind: 'lgraph', label: '', grid: { x: [0, 10], y: [0, 2000], xs: 1, ys: 100, yn: 2, xname: 'time in hours', yname: 'height in feet' }, line: { m: '150', b: '500' }, domain: [0, 10] };
+  const PLAIN = /(^|[^\d.,])\d{4,}/;   /* four digits or more in a row that are not a decimal's tail: a number with no comma */
+  let commaN = 0; { const bad = [], see = (w, t) => { commaN++; const m = PLAIN.exec(String(t)); if (m) bad.push(w + ': "' + String(t).slice(Math.max(0, m.index - 24), m.index + 28) + '"'); };
+    const parts = [['the check\'s own part', OWN]];
+    for (let s0 = 1; s0 <= 300; s0++) { let qn = 0; U.generate(s0).sections.forEach(sec => sec.items.forEach(it => { qn++; (it.type === 'parts' ? it.parts.map(q => [q, qn + q.label]) : it.type === 'solo' ? [[it.part, String(qn)]] : []).forEach(([pt, pid]) => { if (pt.kind === 'lgraph') parts.push(['set ' + s0 + ' ' + pid, pt]); }); })); }
+    parts.forEach(([w, pt]) => { const g = LG.geom(pt), ka = LG.keyAns(pt);
+      g.xl.concat(g.yl).forEach(l => see(w + ', the axis', l.t));
+      see(w + ', the live line', LG.say(pt, ka)); see(w + ', the key', LG.keyWords(pt));
+      ka.forEach(q => { const ij = LG.idx(pt, q[0], q[1]); see(w + ', the readout', LG.at(pt, ij.i, ij.j)); see(w + ', the cursor', LG.cursorWords(pt, ka, ij.i, ij.j)); });
+      (LG.choices(pt, typeof U.choices === 'function' && pt !== OWN ? U.choices(pt) || [] : []) || []).forEach(l => see(w + ', the four graphs', LG.choiceWords(pt, l)));
+      const r = LG.rungs(pt); [r.notice, r.first && r.first.say].concat((r.steps || []).map(z => z.say)).forEach(t => { if (t) see(w + ', the ladder', t); });
+      ['points', 'start', 'slope'].concat(LG.spec(pt).dom ? ['domain'] : []).forEach(wh => see(w + ', the kit\'s line for ' + wh, LG.defaultLine(pt, wh)));
+      if (LG.keyText(pt) !== 'lgraph:' + ka.map(q => q.join(',')).join('|') || ka.some(q => q.some(v => /,/.test(v)))) bad.push(w + ': keyText ' + LG.keyText(pt) + ' is not plain'); });
+    if (!/^0 200 400 600 800 1,000 1,200 1,400 1,600 1,800 2,000$/.test(LG.geom(OWN).yl.map(l => l.t).join(' '))) bad.push('the check\'s own part numbers its axis ' + LG.geom(OWN).yl.map(l => l.t).join(' '));
+    if (bad.length) F(bad.length + ' numbers of 1,000 or more shown or spoken without a comma (or keyText not plain): ' + bad.slice(0, 4).join(' | ')); }
   const id = T.id, key = LG.keyAns(T.x), all = LG.keyGrid(T.x).map(q => [LG.kstr(q.x), LG.kstr(q.y)]), G = LG.geom(T.x), errs = [];
   const geomOf = p => { const g = LG.geom(p); return { W: g.W, H: g.H, mL: g.mL, mT: g.mT, C: g.C, ny: g.ny, nx: g.nx }; };
   const pre = U.id + '.';
@@ -105,6 +128,34 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
     if (L.input) F('the graph has a text box');
     if (L.sx > 391) F('the page scrolls sideways at 390 (' + L.sx + ')'); }
   await shot(p, '390-light-1-empty');
+  /* the axis numbers never touch (28 Nov 2026, ruling 49: A7 Unit 10 set 15151 Q8, a −8…8 grid numbered on every line, ran them
+     together, "−8−7−6…", gaps under a pixel): every grid kind of the unit — each lgraph part's window, steps, numbering and names over
+     set 4821 and sets 1–300, and the check's own part to 2,000 — drawn as the page draws it (the widget, in this part's own column) at
+     360, 390 and 1280 px: two numbers side by side on the x-axis at least a space apart (0.3 of their drawn size: a −6…6 grid numbered
+     on every line is 4.8 px apart at 360, its space 3.8; a −7…7 grid 2.0 px and a −8…8 one −0.2, the two the review found run
+     together), two on the y-axis a space apart beyond a digit's height; and no number of four digits or more without its comma */
+  let gapN = 0, gapKinds = 0; { const kinds = {}, kindOf = pt => JSON.stringify(pt.grid || null);
+    const scanK = s0 => { let qn = 0; U.generate(s0).sections.forEach(sec => sec.items.forEach(it => { qn++; (it.type === 'parts' ? it.parts.map(q => [q, qn + q.label]) : it.type === 'solo' ? [[it.part, String(qn)]] : []).forEach(([pt, pid]) => {
+      if (pt.kind === 'lgraph' && !kinds[kindOf(pt)]) kinds[kindOf(pt)] = { where: 'set ' + s0 + ' ' + pid, x: pt }; }); })); };
+    scanK(4821); for (let s0 = 1; s0 <= 300; s0++) scanK(s0); if (!kinds[kindOf(OWN)]) kinds[kindOf(OWN)] = { where: 'the check\'s own part', x: OWN };
+    const list = Object.values(kinds), worst = {}, nocomma = []; gapKinds = list.length;
+    for (const w of [360, 390, 1280]) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(80);
+      const res = await p.evaluate(([id, parts]) => { const w0 = document.querySelector('[data-lgw="' + id + '"]'), host = document.createElement('div'), out = []; w0.parentNode.insertBefore(host, w0.nextSibling);
+        parts.forEach(pt => { host.innerHTML = Kit.LG.widget('zzgap', pt, [], { label: 'x' }); const sv = host.querySelector('svg'), k = sv.getBoundingClientRect().width / sv.viewBox.baseVal.width;
+          const box = e => { const r = e.getBoundingClientRect(); return { t: e.textContent, l: r.left, r: r.right, cy: (r.top + r.bottom) / 2 }; };
+          const xs = Array.from(sv.querySelectorAll('.lgnx')).map(box).sort((a, c) => a.l - c.l), ys = Array.from(sv.querySelectorAll('.lgny')).map(box).sort((a, c) => a.cy - c.cy);
+          const fs = parseFloat(getComputedStyle(sv.querySelector('.lgn')).fontSize) * k, dig = 0.75 * fs; let min = Infinity, at = '';   /* the numbers' size and a digit's height, drawn */
+          for (let i = 1; i < xs.length; i++) { const g = xs[i].l - xs[i - 1].r; if (g < min) { min = g; at = xs[i - 1].t + ' and ' + xs[i].t; } }
+          for (let i = 1; i < ys.length; i++) { const g = ys[i].cy - ys[i - 1].cy - dig; if (g < min) { min = g; at = ys[i].t + ' and ' + ys[i - 1].t; } }
+          out.push({ min, need: 0.3 * fs, at, texts: xs.concat(ys).map(b => b.t) }); });   /* a space: 0.3 of the size */
+        host.remove(); return out; }, [id, list.map(k => k.x)]);
+      res.forEach((r, k) => { gapN++; const kk = list[k].where; if (r.min < r.need && (!worst[kk] || r.min < worst[kk].min)) worst[kk] = { min: r.min, need: r.need, at: r.at, w };
+        r.texts.forEach(t => { if (PLAIN.test(t) && nocomma.indexOf(kk + ' "' + t + '"') < 0) nocomma.push(kk + ' "' + t + '"'); }); });
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(80);
+    const ws = Object.keys(worst); if (ws.length) F(ws.length + ' of ' + list.length + ' grid kinds draw two axis numbers closer than a space: ' + ws.slice(0, 4).map(k => k + ' (' + JSON.stringify(kinds[Object.keys(kinds).find(z => kinds[z].where === k)].x.grid) + ') at ' + worst[k].w + ' px, ' + worst[k].at + ' ' + worst[k].min.toFixed(1) + ' px apart (a space is ' + worst[k].need.toFixed(1) + ')').join(' | '));
+    if (nocomma.length) F('axis numbers drawn without their comma: ' + nocomma.slice(0, 4).join(', ')); }
   /* a tap: the ghost and the readout while down, the point on release; a second tap and the line; a tap on a point takes it away */
   { let m = await atPt(p, key[0]); await p.mouse.move(m.x, m.y); await p.mouse.down(); await p.waitForTimeout(30);
     let L = await look(p); const want0 = LG.at(T.x, LG.idx(T.x, key[0][0], key[0][1]).i, LG.idx(T.x, key[0][0], key[0][1]).j);
@@ -347,6 +398,6 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
     if (TD) { await fresh(d, TD.seed); await LGF.fill(d, TD.id, TD.x); await shot(d, tag + '-5-story', TD.id); }
     await dc.close(); }
   if (errs.length) F('page errors: ' + errs.slice(0, 3).join(' | '));
-  console.log('Y. line on a grid: ' + (teacher ? 'teacher copy, ' : '') + id + ' on set ' + T.seed + ' (' + LG.keyText(T.x) + ')' + (TD ? ', a story ' + TD.id + ' on set ' + TD.seed : '') + ' — the grid and its numbers, tap, ghost and readout, a second tap and the line, a tap that takes away, drag, keys and the cursor, a third point and never a fourth, not a try, ✓ first try and locked, reload, points / start / slope' + (domTried ? ' / domain' : '') + ' each its line,' + (TD ? ' a story\'s line across the window, past its domain too' + (domTried ? '' : ' (no set puts a point of a story\'s line past its domain inside the window: the domain judged by the unit\'s own checks only)') + ',' : '') + ' Hint 3\'s line, a similar one, print' +
+  console.log('Y. line on a grid: ' + (teacher ? 'teacher copy, ' : '') + id + ' on set ' + T.seed + ' (' + LG.keyText(T.x) + ')' + (TD ? ', a story ' + TD.id + ' on set ' + TD.seed : '') + ' — the grid and its numbers (' + gapKinds + ' grid kinds at 360/390/1280, every two numbers a space apart; ' + commaN + ' numbers shown or spoken, 1,000 and up with their comma), tap, ghost and readout, a second tap and the line, a tap that takes away, drag, keys and the cursor, a third point and never a fourth, not a try, ✓ first try and locked, reload, points / start / slope' + (domTried ? ' / domain' : '') + ' each its line,' + (TD ? ' a story\'s line across the window, past its domain too' + (domTried ? '' : ' (no set puts a point of a story\'s line past its domain inside the window: the domain judged by the unit\'s own checks only)') + ',' : '') + ' Hint 3\'s line, a similar one, print' +
     (teacher ? ', teacher key and forms, the four lines' : '') + ', touch at 390 and 360 (taps, a finger dragging a point, a finger on the numbers scrolling — a story grid\'s too), the student\'s line and the paper\'s four across the window (' + sweepN + ' grids of sets 1–300 in Node, and on the page), the pager\'s map, dark ≥ 3:1, no motion');
 };
