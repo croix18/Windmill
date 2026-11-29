@@ -21,8 +21,9 @@
      graphs, the all-multiple-choice paper's four different lines (no dots, the key's place from the question) under its line,
      their numbers at 9 pt or more at a printed page's width, two by two (ruling 26);
    - a touch screen at 390 and 360 (a tap places, two draw the line, no keypad, nothing past the edge; a finger on a grid's numbers
-     and on a story grid's y and x numbers scrolls and places nothing: ruling 19); the pager's map (answered
-     with two points); every stroke and word ≥ 3:1 in the dark; no motion.
+     and on a story grid's y and x numbers scrolls and places nothing: ruling 19); the pager's map (answered with two points, the
+     question's other parts answered with their keys — a part with boxes box by box, 29 Nov 2026); every stroke and word ≥ 3:1 in
+     the dark; no motion.
    - every grid kind of the unit (each part's window, steps, numbering and names over set 4821 and sets 1–300, and the check's own
      part to 2,000) drawn as the page draws it at 360, 390 and 1280 px: every two axis numbers at least a space apart (0.3 of their
      size; 28 Nov 2026, ruling 49); every number the graph shows or speaks, 1,000 and up, with its thousands comma, keyText plain
@@ -30,7 +31,7 @@
    KIT_LG_SHOTS=<folder> saves screenshots of each state at 390 and 1280, light and dark, and of the paper. */
 'use strict';
 const path = require('path'), fs = require('fs');
-const LGF = require('./lgraph.js'), LG = LGF.LG;
+const LGF = require('./lgraph.js'), LG = LGF.LG, { boxesOf, boxSel } = require('./boxes.js');
 module.exports = async function partY(b, rawContext, url, U, dir, fail) {
   const F = m => fail('Y. line on a grid: ' + m), teacher = /^teacher$/.test(path.basename(dir)), SHOTS = process.env.KIT_LG_SHOTS || '';
   const find = (seed, want) => { const g = U.generate(seed); let qn = 0, hit = null;
@@ -382,7 +383,11 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
     const tap = await q.$('#pgGrid [data-pgi="' + (T.qn - 1) + '"]'); if (tap) { await tap.click(); await q.waitForTimeout(80); }
     const lab = () => q.$eval('#pgGrid [data-pgi="' + (T.qn - 1) + '"]', e => e.getAttribute('aria-label')).catch(() => '');
     const g = U.generate(T.seed); let qn = 0; for (const sec of g.sections) for (const it of sec.items) { qn++; if (qn !== T.qn || it.type !== 'parts') continue;
-      for (const pt of it.parts) { const pid = qn + pt.label; if (pt.kind === 'lgraph') continue; if (pt.kind === 'mc') await q.evaluate(([i, k]) => document.querySelector('input[name="q' + i + '"][value="' + k + '"]').click(), [pid, pt.correct]); else if (pt.kind !== 'nline' && pt.kind !== 'cgraph') await q.fill('#a' + pid, String(U.keyText(pt))); } }
+      for (const pt of it.parts) { const pid = qn + pt.label; if (pt.kind === 'lgraph') continue; if (pt.kind === 'mc') await q.evaluate(([i, k]) => document.querySelector('input[name="q' + i + '"][value="' + k + '"]').click(), [pid, pt.correct]); else if (pt.kind !== 'nline' && pt.kind !== 'cgraph') { const B = boxesOf(U, pt), kt = U.keyText(pt);
+          /* a part with boxes takes its key box by box, as part T types it (29 Nov 2026, the lead's ruling after S on A7 Unit 7: Q1(a)'s
+             three boxes got "0,180,540" in the first and nothing in the others, so Q1 was never answered) */
+          if (B) { const vs = Array.isArray(kt) ? kt : B.map(() => kt); for (let k = 0; k < B.length; k++) await q.locator(boxSel(pid, k)).fill(vs[k] == null ? '' : String(vs[k])); }
+          else await q.fill('#a' + pid, String(kt)); } } }
     await LGF.fill(q, id, T.x, key.slice(0, 1)); await q.waitForTimeout(80); const a1 = await lab();
     await LGF.fill(q, id, T.x); await q.waitForTimeout(80); const a2 = await lab();
     if (!/not answered/.test(a1) || !/, answered/.test(a2)) F('the pager\'s map: one point "' + a1 + '", two points "' + a2 + '"');

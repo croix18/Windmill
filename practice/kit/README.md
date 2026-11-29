@@ -1877,3 +1877,9 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
   the head alone on all five, a line alone on two), each graph 58 mm tall (91–122); part W finds 120 lines (Q1(a) Hint 3, Q10
   Hints 2–3, Q14(a) Hints 2–3 among them); part Z fails Q2 at 1280 and 1366 (numbers 9.7 px, names 11.5 — ruling 17) and Q11
   at 360 (11.4, 12.9). Its own checks fail the same on either kit (S's work on Q8, in progress).
+- **Part Y's pager step types boxes box by box** (29 Nov 2026, the lead's ruling after S on A7 Unit 7 with `ba15967`). Before it
+  drew its two points, the step answered the grid's other parts with `fill('#a' + id, String(keyText))`. A part with boxes got
+  its whole key, "0,180,540", in its first box and nothing in the others. So A7 Unit 7's Q1 was never answered, and the map read
+  "Question 1, not answered". It now fills each box with its own string, as part T does (`boxesOf`, `boxSel`). The fixture's
+  Q2 is now (a) a table of three boxes and (b) the line, so the grid part Y builds on shares its question with a part that has
+  boxes (contentVersion 4, 11 points).
