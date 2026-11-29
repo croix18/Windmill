@@ -830,6 +830,11 @@ body.printing>.kcalc,body.tview>.kcalc{display:none!important}
 .ans.boxes .bx .pv{position:absolute;right:0;top:100%;margin-top:2px;font-size:.9em;line-height:1.2;white-space:nowrap} .ans.boxes .bx .pv:empty{display:none}   /* the typed answer's preview under its box, never moving the row */
 .ans.boxes:has(.pv:not(:empty)){padding-bottom:1.4em}
 .ans.boxes .bx .unit{white-space:nowrap}
+/* a box in a one-line row may shrink to its label, its unit and a 4.5rem input: what bxFit counts as fitting (28 Nov 2026, the lead's
+   ruling after A7 Unit 7: min-width:auto held each box at its 7.5rem input, so Q1(a)'s three "… pounds: $" boxes, one line by
+   bxFit's count, ran 122 px past their card at 1280). Not on a phone (≤ 480 px, below): there each input is 4.5rem and grows, and
+   min-width:auto is what keeps a box from going under its label and 4.5rem */
+@media (min-width:481px){ .ans.boxes .bxs:not(.bxcols) .bx{min-width:0} }
 @media (max-width:480px){
   .ans.boxes .bxs{flex:1 1 100%}
   .ans.boxes .bx{flex:1 1 0;min-width:auto}

@@ -1080,7 +1080,14 @@ whose paper says "Give its x and its y"). Now a unit may give a part labeled box
   the fonts arriving), and gives a row that does not fit `.bxcols` and `--bxc`, its columns (`kit.css`: a grid of equal columns); a row
   that fits is left exactly as drawn (the row is `nowrap` now: before, a flex wrap broke the line at the boxes' wide 7.5rem and left
   uneven rows). The "a row each for a box with a unit" rule is gone: the columns are the rule at every width. Part T holds every
-  boxed place to it at 360, 390 and 1280 px.
+  boxed place to it at 360, 390, 800, 1024, 1280 and 1366 px.
+  **A one-line row shrinks as bxFit counts it** (28 Nov 2026, the lead's ruling after A7 Unit 7): `bxFit` counts each box at its
+  4.5rem least, but `.bx{min-width:auto}` held each box at its 7.5rem input, so a row bxFit had fitted could not shrink to it —
+  Unit 7's Q1(a), three "… pounds: $" boxes, ran 122 px past its card at 1280 px, and part T, which held the boxes to the screen,
+  passed. Now above 480 px a box in a one-line row has `min-width:0` (`.ans.boxes .bxs:not(.bxcols) .bx`), so it shrinks to its
+  label, its unit and a 4.5rem input; at 480 px and under, where each input is already 4.5rem and grows, `min-width:auto` stays (it
+  is what keeps a box from going under its label and 4.5rem there). Part T holds every box, label, unit and preview to its answer
+  area and its question's card, with the part's key typed in, and no two of a row's pieces over each other.
   **A key that sets.** A keypad key may say `set: true`: it writes its text over the box's whole value (a Yes key types "yes" whatever
   the box held), where any other key goes in at the caret; part T's keypad test expects exactly the key's text for such a key.
   Such a key is spoken by its label, "Yes" — every other key is "Insert" and its `say` (28 Nov 2026, ruling 27).
@@ -1108,12 +1115,13 @@ whose paper says "Give its x and its y"). Now a unit may give a part labeled box
 - **Checked:** `check/page.js` part T (`check/boxes_page.js`, a unit with a part that has boxes — in a lettered question too: the
   worksheet's blanks are read for that part alone, and the pager's map after the question's other typed parts are filled; M7
   Unit 7's 6(a), 15 Nov): the names, the group, the Tab order;
-  one line at 360, 390 and 1280 px, nothing past the edge; and every part with boxes in the unit (each boxed place in each SHAPE of its
+  one line at 360, 390, 800, 1024, 1280 and 1366 px, nothing past its answer area; and every part with boxes in the unit (each boxed place in each SHAPE of its
   boxes — how many, a label before each or not, a unit after it or not, its kind — measured where its labels are longest, over set
   4821 and sets 1–300; 28 Nov 2026, the lead's ruling after A7 Unit 7, whose labels carry the question's numbers: counted by their
   text, its places were 375 over 289 sets, about 870 loads in one page, and the renderer's heap grew to 4.8 GB and crashed; and a
-  fresh page, in a context of its own, every 40 sets) at 360, 390 and 1280 px: each box's label and unit on its box's row, the Check button
-  on the screen, no sideways scroll, boxes without a unit on one line, boxes with a unit a row each on a phone; one box filled is not a try; Enter; a wrong pair (the key reversed), its
+  fresh page, in a context of its own, every 40 sets), its key typed in, at the same six widths: each box's label and unit on its box's
+  row; every box, label, unit and preview inside its answer area and its question's card, none over another; the Check button on the
+  screen, no sideways scroll, boxes without a unit on one line, boxes with a unit a row each on a phone; one box filled is not a try; Enter; a wrong pair (the key reversed), its
   coach's words, one try, saved as one string per box; the ladder; a similar one with its own boxes, ✓; the key ✓ on the first try
   with the point, the boxes locked, every box back after a reload; the worksheet's blanks and labels, the key's row, My results;
   *Like the real test* both ways; the keypad in the box being typed in; the pager's map. Every other page check types into a part's

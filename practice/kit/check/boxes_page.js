@@ -2,12 +2,13 @@
    (view.boxes(part) gives two or more over sets 1–300; else skipped). On the student page and the teacher copy:
    - the boxes: one input per box (#a<id>, #a<id>_1 …), each with its label shown and its own name for a screen reader ("Answer to
      question 12, x"), the group named; Tab goes box → box → Check → Hint;
-   - the boxes at 360, 390 and 1280 px on one line while they fit (each pair at its narrowest: its label, its unit, its box at its
-     least width, the gaps), else as even columns — every pair the same width, as many to a row as fit (27 Nov 2026, the lead's
-     ruling); nothing past the screen's edge;
+   - the boxes at 360, 390, 800, 1024, 1280 and 1366 px on one line while they fit (each pair at its narrowest: its label, its unit,
+     its box at its least width, the gaps), else as even columns — every pair the same width, as many to a row as fit (27 Nov 2026,
+     the lead's ruling); nothing past the answer area (28 Nov 2026: not just the screen);
    - EVERY part with boxes in the unit (each boxed place of the test in each shape of its boxes, where its labels are longest — 28
-     Nov 2026: never by their text, and a fresh page every 40 sets), at 360, 390 and 1280 px: each
-     box's label and unit on its box's row, the Check button on the screen, nothing past the screen's edge, and that one line or
+     Nov 2026: never by their text, and a fresh page every 40 sets), its key typed in, at the same six widths: each box's label and
+     unit on its box's row; every box, label, unit and preview inside its answer area and its question's card, none over another
+     (28 Nov 2026, after A7 Unit 7's boxes ran past their card on a wide screen); the Check button on the screen; and that one line or
      those even columns;
    - a box left empty is not a try ("Not counted yet", "Fill in every box"); Enter in a box with the next one empty goes to it;
    - the key, one string per box: ✓ Correct on the first try and the point; the saved answer is one string per box, the boxes
@@ -50,6 +51,8 @@ const lineRule = L => { if (!L || !L.pairs.length) return 'no row of boxes';
   return ''; };
 module.exports = async function partT(b, rawContext, url, U, dir, fail) {
   const F = m => fail('T. several boxes: ' + m), teacher = /^teacher$/.test(path.basename(dir));
+  /* the widths: two phones, and four wide screens where an input is 7.5rem (28 Nov 2026) */
+  const WIDTHS = [360, 390, 800, 1024, 1280, 1366];
   /* the first set (from 4821, then 1–300) with a part that has boxes */
   const find = seed => { const g = U.generate(seed); let qn = 0, hit = null;
     g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++; if (hit) return;
@@ -87,7 +90,7 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
         ps.forEach(({ q, id, pl }) => { const bx = boxesOf(U, q); if (!bx) return;
           pl += '|' + bx.map(x => (x.pre ? 'label ' : '') + '▢' + (x.unit ? ' unit' : '') + ' ' + (x.kind || q.kind || '')).join(', ');
           const L = bx.reduce((t, x) => t + len(x.pre) + len(x.unit), 0);
-          if (!places[pl] || L > places[pl].L) places[pl] = { seed, L, P: { id, n: bx.length, unit: bx.map(x => !!x.unit) } }; }); })); };
+          if (!places[pl] || L > places[pl].L) places[pl] = { seed, L, P: { id, n: bx.length, unit: bx.map(x => !!x.unit), key: U.keyText(q) } }; }); })); };
     scan(4821); for (let s = 1; s <= 300; s++) scan(s);
     Object.values(places).forEach(o => (bySeed[o.seed] = bySeed[o.seed] || []).push(o.P));
     return { places, bySeed }; };
@@ -117,40 +120,50 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
     for (let k = 0; k < n + 1; k++) { await p.keyboard.press('Tab'); order.push(await p.evaluate(() => { const a = document.activeElement; return a ? (a.id || (a.dataset && (a.dataset.check ? 'check' : a.dataset.rung ? 'hint' : '')) || a.tagName) : ''; })); }
     const want = B.slice(1).map((x, k) => boxSel(id, k + 1).slice(1)).concat(['check', 'hint']);
     if (order.join(',') !== want.join(',')) F('Tab from the first box goes ' + order.join(' → ') + ', not ' + want.join(' → ')); }
-  /* one line while they fit, else even columns, at three widths (and below, every boxed part) */
+  /* one line while they fit, else even columns, at the widths below (and below them, every boxed part) */
   const lines = [];
-  for (const w of [360, 390, 1280]) {
+  for (const w of WIDTHS) {
     await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(80); await settle(p);
-    const r = await p.evaluate(([id, n]) => { const tops = [], rights = []; for (let k = 0; k < n; k++) { const e = document.getElementById('a' + id + (k ? '_' + k : '')), b = e.getBoundingClientRect(); tops.push(Math.round(b.top)); rights.push(b.right); }
-      return { tops, right: Math.max.apply(null, rights), vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth, wd: Math.round(document.getElementById('a' + id).getBoundingClientRect().width) }; }, [id, n]);
+    const r = await p.evaluate(([id, n]) => { const tops = [], rights = [], a = document.getElementById('a' + id).closest('.ans.boxes').getBoundingClientRect();
+      for (let k = 0; k < n; k++) { const e = document.getElementById('a' + id + (k ? '_' + k : '')), b = e.closest('.bx').getBoundingClientRect(); tops.push(Math.round(e.getBoundingClientRect().top)); rights.push(b.right); }
+      return { tops, right: Math.max.apply(null, rights), area: a.right, vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth, wd: Math.round(document.getElementById('a' + id).getBoundingClientRect().width) }; }, [id, n]);
     const L = await p.evaluate(LAY, [id]), e = lineRule(L); if (e) F('at ' + w + ' px ' + e);
     lines.push(w + ': ' + (new Set(r.tops).size <= 1 || Math.max.apply(null, r.tops) - Math.min.apply(null, r.tops) <= 3 ? 'one line' : 'columns'));
-    if (r.right > r.vw + 0.5 || r.sw > r.vw + 1) F('at ' + w + ' px a box goes past the screen (' + Math.round(r.right) + ' of ' + r.vw + ')');
+    if (r.right > r.area + 0.5) F('at ' + w + ' px a box goes past its answer area (' + Math.round(r.right) + ' of ' + Math.round(r.area) + ')');
+    if (r.sw > r.vw + 1) F('at ' + w + ' px the page scrolls sideways (' + r.sw + ' of ' + r.vw + ')');
     if (r.wd < 44) F('at ' + w + ' px a box is ' + r.wd + ' px wide');
   }
   await p.setViewportSize({ width: 390, height: 844 });
 
-  /* every part with boxes, at three widths: the label and the unit on the box's row, Check on the screen, nothing past the edge, and
-     one line while they fit, else even columns — each boxed place of the test in each shape of its boxes (placesOf, above), a page
-     of its own every 40 sets */
+  /* every part with boxes, its key typed in (so the previews show), at the widths below: the label and the unit on the box's row;
+     every box, label, unit and preview inside its answer area and its question's card — not merely the screen (28 Nov 2026, the
+     lead's ruling: A7 Unit 7's three "… pounds: $" boxes ran 122 px past their card at 1280 px, on a 1280 px screen); no two of a
+     row's labels, boxes and units over each other; Check on the screen; one line while they fit, else even columns — each boxed
+     place of the test in each shape of its boxes (placesOf, above), a page of its own every 40 sets */
   { const { places, bySeed } = placesOf(), bt = batch({ viewport: { width: 390, height: 844 } });
     let nMeas = 0, nCols = 0;
     for (const seed of Object.keys(bySeed)) {
       const q = await bt.page(); await fresh(q, +seed);
-      for (const w of [360, 390, 1280]) {
+      for (const P of bySeed[seed]) if (Array.isArray(P.key)) for (let k = 0; k < P.n; k++) await put(q, boxSel(P.id, k), P.key[k]);
+      for (const w of WIDTHS) {
         await q.setViewportSize({ width: w, height: 844 }); await q.waitForTimeout(60); await settle(q);
         for (const P of bySeed[seed]) {
           const r = await q.evaluate(([id, n]) => { const vw = document.documentElement.clientWidth, out = { vw, sw: document.documentElement.scrollWidth, boxes: [] };
             const R = e => { if (!e) return null; const b = e.getBoundingClientRect(); return b.width || b.height ? { t: b.top, b: b.bottom, l: b.left, r: b.right, m: (b.top + b.bottom) / 2 } : null; };
             for (let k = 0; k < n; k++) { const e = document.getElementById('a' + id + (k ? '_' + k : '')); if (!e) { out.boxes.push(null); continue; } const bx = e.closest('.bx');
-              out.boxes.push({ inp: R(e), pre: R(bx && bx.querySelector('.pre')), unit: R(bx && bx.querySelector('.unit')) }); }
+              out.boxes.push({ inp: R(e), pre: R(bx && bx.querySelector('.pre')), unit: R(bx && bx.querySelector('.unit')), pv: R(bx && bx.querySelector('.pv')) }); }
+            const e0 = document.getElementById('a' + id); out.area = R(e0 && e0.closest('.ans.boxes')); out.card = R(e0 && e0.closest('.q'));
             out.chk = R(document.querySelector('[data-check="' + id + '"]')); return out; }, [P.id, P.n]);
           const at = 'part ' + P.id + ' (set ' + seed + ') at ' + w + ' px: '; nMeas++;
           if (r.boxes.some(x => !x || !x.inp)) { F(at + 'a box is not shown'); continue; }
           r.boxes.forEach((x, k) => { const row = y => y.m >= x.inp.t - 2 && y.m <= x.inp.b + 2;
             if (x.pre && !row(x.pre)) F(at + 'box ' + (k + 1) + '\'s label is not on its box\'s row (label ' + Math.round(x.pre.m) + ', box ' + Math.round(x.inp.t) + '–' + Math.round(x.inp.b) + ')');
             if (x.unit && !row(x.unit)) F(at + 'box ' + (k + 1) + '\'s unit is not on its box\'s row (unit ' + Math.round(x.unit.m) + ', box ' + Math.round(x.inp.t) + '–' + Math.round(x.inp.b) + ')');
-            [x.inp, x.pre, x.unit].forEach(y => { if (y && (y.r > r.vw + 0.5 || y.l < -0.5)) F(at + 'box ' + (k + 1) + ' goes past the screen\'s edge (' + Math.round(y.r) + ' of ' + r.vw + ')'); }); });
+            [['box', x.inp], ['label', x.pre], ['unit', x.unit], ['preview', x.pv]].forEach(([wh, y]) => { if (!y) return;
+              for (const [nm, c] of [['answer area', r.area], ['card', r.card]]) if (c && (y.r > c.r + 0.5 || y.l < c.l - 0.5)) F(at + 'box ' + (k + 1) + '\'s ' + wh + ' reaches past its ' + nm + ' (' + Math.round(y.l) + '–' + Math.round(y.r) + ' in ' + Math.round(c.l) + '–' + Math.round(c.r) + ')'); }); });
+          { const bits = []; r.boxes.forEach((x, k) => [['box', x.inp], ['label', x.pre], ['unit', x.unit]].forEach(([wh, y]) => { if (y) bits.push({ y, w: 'box ' + (k + 1) + '\'s ' + wh }); }));
+            for (let i = 0; i < bits.length; i++) for (let j = i + 1; j < bits.length; j++) { const a = bits[i].y, c = bits[j].y;
+              if (a.r > c.l + 0.5 && c.r > a.l + 0.5 && a.b > c.t + 0.5 && c.b > a.t + 0.5) F(at + bits[i].w + ' and ' + bits[j].w + ' are over each other'); } }
           if (!r.chk || r.chk.r > r.vw + 0.5 || r.chk.l < -0.5) F(at + 'the Check button is off the screen');
           if (r.sw > r.vw + 1) F(at + 'the page scrolls sideways (' + r.sw + ' of ' + r.vw + ')');
           { const e = lineRule(await q.evaluate(LAY, [P.id])); if (e) F(at + e); else if (r.boxes.some((x, k) => k && Math.abs(x.inp.t - r.boxes[0].inp.t) > 3)) nCols++; }
@@ -287,5 +300,5 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
     await pc.close(); }
   if (errs.length) F('page errors: ' + errs.slice(0, 3).join(' | '));
   await ctx.close();
-  console.log('T. several boxes: ' + (teacher ? 'teacher copy, ' : '') + 'U' + (T.qn) + ' (set ' + T.seed + ', ' + n + ' boxes: ' + B.map(x => x.say || '').join(', ') + ') — names, Tab order, the line at 360/390/1280 (' + T.lines + '; one line while they fit, else even columns), every boxed part at 360/390/1280 (' + T.every + '), a box left empty, Enter, a wrong pair, the ladder, a similar one, the key, saved and restored, print, Like the real test, the keypad, the keypad over its box\'s row (' + (T.keysRow || 'no wrapped boxes') + '), the pager');
+  console.log('T. several boxes: ' + (teacher ? 'teacher copy, ' : '') + 'U' + (T.qn) + ' (set ' + T.seed + ', ' + n + ' boxes: ' + B.map(x => x.say || '').join(', ') + ') — names, Tab order, the line at ' + WIDTHS.join('/') + ' (' + T.lines + '; one line while they fit, else even columns), every boxed part at ' + WIDTHS.join('/') + ', each piece inside its answer area and card, none over another (' + T.every + '), a box left empty, Enter, a wrong pair, the ladder, a similar one, the key, saved and restored, print, Like the real test, the keypad, the keypad over its box\'s row (' + (T.keysRow || 'no wrapped boxes') + '), the pager');
 };
