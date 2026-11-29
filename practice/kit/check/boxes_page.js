@@ -5,7 +5,8 @@
    - the boxes at 360, 390 and 1280 px on one line while they fit (each pair at its narrowest: its label, its unit, its box at its
      least width, the gaps), else as even columns — every pair the same width, as many to a row as fit (27 Nov 2026, the lead's
      ruling); nothing past the screen's edge;
-   - EVERY part with boxes in the unit (each boxed place of the test, from as many sets as it takes), at 360, 390 and 1280 px: each
+   - EVERY part with boxes in the unit (each boxed place of the test in each shape of its boxes, where its labels are longest — 28
+     Nov 2026: never by their text, and a fresh page every 40 sets), at 360, 390 and 1280 px: each
      box's label and unit on its box's row, the Check button on the screen, nothing past the screen's edge, and that one line or
      those even columns;
    - a box left empty is not a try ("Not counted yet", "Fill in every box"); Enter in a box with the next one empty goes to it;
@@ -73,6 +74,28 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
   const check = (pg, pid) => pg.evaluate(i => document.querySelector('[data-check="' + i + '"]').click(), pid);
   const st = pg => pg.evaluate(([pre, seed]) => JSON.parse(localStorage.getItem(pre + 'set.' + seed + '.all') || 'null'), [U.id + '.', T.seed]);
   const card = (pg, pid) => pg.$eval('#fb' + pid, e => e.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
+  /* the boxed places of the test (28 Nov 2026, the lead's ruling after A7 Unit 7, whose box labels carry the question's numbers —
+     "5 pounds: $", "w when g = 2:": counted by their labels' text, its places were 375 over 289 sets, about 870 page loads in one
+     page, and the renderer's heap grew until it crashed): each place (section, item, part) once for each SHAPE of its boxes — how
+     many, whether each has a label before it and a unit after it, its kind — the layouts this part exists to test, never their text.
+     Each shape is measured once, where its labels and units are longest (the hardest to fit), over set 4821 and sets 1–300; a set
+     is opened once for all its places. */
+  const placesOf = () => { const places = {}, bySeed = {}, len = t => String(t || '').replace(/<[^>]*>/g, '').replace(/&[a-z]+;/g, ' ').length;
+    const scan = seed => { const g = U.generate(seed); let qn = 0;
+      g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++;
+        const ps = it.type === 'parts' ? it.parts.map(q => ({ q, id: qn + q.label, pl: si + '.' + ii + '.' + q.label })) : it.type === 'solo' ? [{ q: it.part, id: String(qn), pl: si + '.' + ii }] : [];
+        ps.forEach(({ q, id, pl }) => { const bx = boxesOf(U, q); if (!bx) return;
+          pl += '|' + bx.map(x => (x.pre ? 'label ' : '') + '▢' + (x.unit ? ' unit' : '') + ' ' + (x.kind || q.kind || '')).join(', ');
+          const L = bx.reduce((t, x) => t + len(x.pre) + len(x.unit), 0);
+          if (!places[pl] || L > places[pl].L) places[pl] = { seed, L, P: { id, n: bx.length, unit: bx.map(x => !!x.unit) } }; }); })); };
+    scan(4821); for (let s = 1; s <= 300; s++) scan(s);
+    Object.values(places).forEach(o => (bySeed[o.seed] = bySeed[o.seed] || []).push(o.P));
+    return { places, bySeed }; };
+  /* … and a page for a run of sets, a fresh one (in a context of its own) every 40 sets: a guard, as each set opened leaves the
+     renderer's heap a little larger */
+  const batch = opts => { let c = null, pg = null, k = 0;
+    return { page: async () => { if (!pg || k % 40 === 0) { if (c) await c.close(); c = await b.newContext(opts); pg = await c.newPage(); pg.on('pageerror', e => errs.push(e.message)); } k++; return pg; },
+      close: async () => { if (c) await c.close(); c = null; pg = null; } }; };
   await fresh(p, T.seed);
 
   /* the boxes, their names and the keyboard's order */
@@ -107,23 +130,17 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
   }
   await p.setViewportSize({ width: 390, height: 844 });
 
-  /* every part with boxes, at three widths: the label and the unit on the box's row, Check on the screen, nothing past the edge;
-     no unit → one line; a unit, on a phone → a row each. Each boxed place of the test (section, item, part — and each way its boxes
-     are labeled, so a story in dollars and one in centimeters are both measured) is found from set 4821, then 1–300; a set is opened
-     once for all its places. */
-  { const places = {}, bySeed = {};
-    const scan = seed => { const g = U.generate(seed); let qn = 0;
-      g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++;
-        const ps = it.type === 'parts' ? it.parts.map(q => ({ q, id: qn + q.label, pl: si + '.' + ii + '.' + q.label })) : it.type === 'solo' ? [{ q: it.part, id: String(qn), pl: si + '.' + ii }] : [];
-        ps.forEach(({ q, id, pl }) => { const bx = boxesOf(U, q); if (!bx) return; pl += '|' + bx.map(x => (x.pre || '') + '▢' + (x.unit || '')).join(' '); if (places[pl]) return; places[pl] = 1; (bySeed[seed] = bySeed[seed] || []).push({ id, n: bx.length, unit: bx.map(x => !!x.unit) }); }); })); };
-    scan(4821); for (let s = 1; s <= 300; s++) scan(s);
+  /* every part with boxes, at three widths: the label and the unit on the box's row, Check on the screen, nothing past the edge, and
+     one line while they fit, else even columns — each boxed place of the test in each shape of its boxes (placesOf, above), a page
+     of its own every 40 sets */
+  { const { places, bySeed } = placesOf(), bt = batch({ viewport: { width: 390, height: 844 } });
     let nMeas = 0, nCols = 0;
     for (const seed of Object.keys(bySeed)) {
-      await fresh(p, +seed);
+      const q = await bt.page(); await fresh(q, +seed);
       for (const w of [360, 390, 1280]) {
-        await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(60); await settle(p);
+        await q.setViewportSize({ width: w, height: 844 }); await q.waitForTimeout(60); await settle(q);
         for (const P of bySeed[seed]) {
-          const r = await p.evaluate(([id, n]) => { const vw = document.documentElement.clientWidth, out = { vw, sw: document.documentElement.scrollWidth, boxes: [] };
+          const r = await q.evaluate(([id, n]) => { const vw = document.documentElement.clientWidth, out = { vw, sw: document.documentElement.scrollWidth, boxes: [] };
             const R = e => { if (!e) return null; const b = e.getBoundingClientRect(); return b.width || b.height ? { t: b.top, b: b.bottom, l: b.left, r: b.right, m: (b.top + b.bottom) / 2 } : null; };
             for (let k = 0; k < n; k++) { const e = document.getElementById('a' + id + (k ? '_' + k : '')); if (!e) { out.boxes.push(null); continue; } const bx = e.closest('.bx');
               out.boxes.push({ inp: R(e), pre: R(bx && bx.querySelector('.pre')), unit: R(bx && bx.querySelector('.unit')) }); }
@@ -136,11 +153,11 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
             [x.inp, x.pre, x.unit].forEach(y => { if (y && (y.r > r.vw + 0.5 || y.l < -0.5)) F(at + 'box ' + (k + 1) + ' goes past the screen\'s edge (' + Math.round(y.r) + ' of ' + r.vw + ')'); }); });
           if (!r.chk || r.chk.r > r.vw + 0.5 || r.chk.l < -0.5) F(at + 'the Check button is off the screen');
           if (r.sw > r.vw + 1) F(at + 'the page scrolls sideways (' + r.sw + ' of ' + r.vw + ')');
-          { const e = lineRule(await p.evaluate(LAY, [P.id])); if (e) F(at + e); else if (r.boxes.some((x, k) => k && Math.abs(x.inp.t - r.boxes[0].inp.t) > 3)) nCols++; }
+          { const e = lineRule(await q.evaluate(LAY, [P.id])); if (e) F(at + e); else if (r.boxes.some((x, k) => k && Math.abs(x.inp.t - r.boxes[0].inp.t) > 3)) nCols++; }
         }
       }
     }
-    await p.setViewportSize({ width: 390, height: 844 }); await fresh(p, T.seed);
+    await bt.close(); await p.setViewportSize({ width: 390, height: 844 }); await fresh(p, T.seed);
     T.every = Object.keys(places).length + ' boxed places, ' + nMeas + ' measured, ' + nCols + ' of them in even columns'; T.lines = lines.join(', '); }
 
   /* a box left empty is not a try; Enter goes on to the empty box */
@@ -219,21 +236,16 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
      wrapped to two rows), and a key that sets the box spoken by its label ("Yes", not "Insert yes"): on a touch screen at 360 and
      390, each box of every boxed place that wraps there — the keypad below the rows before the box's own, above that row, over no
      box and on the screen */
-  { const places = {}, bySeed = {};
-    const scan = seed => { const g = U.generate(seed); let qn = 0;
-      g.sections.forEach((sec, si) => sec.items.forEach((it, ii) => { qn++;
-        const ps = it.type === 'parts' ? it.parts.map(q => ({ q, id: qn + q.label, pl: si + '.' + ii + '.' + q.label })) : it.type === 'solo' ? [{ q: it.part, id: String(qn), pl: si + '.' + ii }] : [];
-        ps.forEach(({ q, id, pl }) => { const bx = boxesOf(U, q); if (!bx) return; pl += '|' + bx.map(x => (x.pre || '') + '▢' + (x.unit || '')).join(' '); if (places[pl]) return; places[pl] = 1; (bySeed[seed] = bySeed[seed] || []).push({ id, n: bx.length }); }); })); };
-    scan(4821); for (let s = 1; s <= 300; s++) scan(s);
+  { const { bySeed } = placesOf();
     let nWrap = 0, nFocus = 0, nLater = 0;
     for (const w of [360, 390]) {
-      const tc = await b.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true }), t = await tc.newPage(); t.on('pageerror', e => errs.push(e.message));
-      if (w === 360) { await fresh(t, T.seed); await t.focus(boxSel(id, n - 1)); await t.waitForTimeout(60);   /* the keypad joins the page at a box's focus; every key is in it, shown or not */
+      const bt = batch({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true });
+      if (w === 360) { const t = await bt.page(); await fresh(t, T.seed); await t.focus(boxSel(id, n - 1)); await t.waitForTimeout(60);   /* the keypad joins the page at a box's focus; every key is in it, shown or not */
         const said = await t.evaluate(() => Array.from(document.querySelectorAll('.keys button')).map(b => [b.dataset.k, b.getAttribute('aria-label')]));
         (U.keypad || []).forEach(k => { const got = (said.find(x => x[0] === k.label) || [])[1], want = k.set ? k.label : 'Insert ' + (k.say || k.label);
           if (got !== want) F('the keypad key "' + k.label + '" is spoken "' + got + '", not "' + want + '"' + (k.set ? ' (it sets the box)' : '')); }); }
       for (const seed of Object.keys(bySeed)) {
-        await fresh(t, +seed); await settle(t);
+        const t = await bt.page(); await fresh(t, +seed); await settle(t);
         for (const P of bySeed[seed]) {
           const L = await t.evaluate(LAY, [P.id]); if (!L || new Set(L.pairs.map(x => Math.round(x.t))).size < 2) continue; nWrap++;
           for (let k = 0; k < P.n; k++) {
@@ -252,7 +264,7 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
           }
         }
       }
-      await tc.close();
+      await bt.close();
     }
     T.keysRow = nWrap + ' wrapped places at 360/390, ' + nFocus + ' boxes focused, ' + nLater + ' in a later row';
     if (!nWrap) console.log('T. no boxed place wraps at 360 or 390 — the keypad over a later row is not checked'); }

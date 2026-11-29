@@ -1108,8 +1108,11 @@ whose paper says "Give its x and its y"). Now a unit may give a part labeled box
 - **Checked:** `check/page.js` part T (`check/boxes_page.js`, a unit with a part that has boxes — in a lettered question too: the
   worksheet's blanks are read for that part alone, and the pager's map after the question's other typed parts are filled; M7
   Unit 7's 6(a), 15 Nov): the names, the group, the Tab order;
-  one line at 360, 390 and 1280 px, nothing past the edge; and every part with boxes in the unit (each boxed place, and each way its
-  boxes are labeled, from set 4821 then 1–300) at 360, 390 and 1280 px: each box's label and unit on its box's row, the Check button
+  one line at 360, 390 and 1280 px, nothing past the edge; and every part with boxes in the unit (each boxed place in each SHAPE of its
+  boxes — how many, a label before each or not, a unit after it or not, its kind — measured where its labels are longest, over set
+  4821 and sets 1–300; 28 Nov 2026, the lead's ruling after A7 Unit 7, whose labels carry the question's numbers: counted by their
+  text, its places were 375 over 289 sets, about 870 loads in one page, and the renderer's heap grew to 4.8 GB and crashed; and a
+  fresh page, in a context of its own, every 40 sets) at 360, 390 and 1280 px: each box's label and unit on its box's row, the Check button
   on the screen, no sideways scroll, boxes without a unit on one line, boxes with a unit a row each on a phone; one box filled is not a try; Enter; a wrong pair (the key reversed), its
   coach's words, one try, saved as one string per box; the ladder; a similar one with its own boxes, ✓; the key ✓ on the first try
   with the point, the boxes locked, every box back after a reload; the worksheet's blanks and labels, the key's row, My results;
