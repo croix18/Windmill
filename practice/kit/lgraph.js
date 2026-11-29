@@ -209,6 +209,10 @@ function lineWords(S, l) { return l.dom ? 'The segment of ' + eqWords(l.m, l.b, 
    about a pixel and every number reads at 13 px or more; the squares are square. An axis's name is a label a student reads:
    15 units, so 14 px or more at 360 px (29 Nov 2026, the lead's K6: ruling 36's floors at every width; at 14 units it read 13.6). */
 const FS = 13.5, FN = 15, PR = 6, WT = 300;
+/* the least scale a grid is drawn at on the page: its numbers 12 px and its names 14 px at least, ruling 36's floors (29 Nov 2026, the
+   lead's K7: the widget was held to two thirds of the window's height, so on a 1366 × 650 Chromebook window A7 Unit 10's Q9(b) drew
+   its numbers at 9.2 px). A grid taller than the window is drawn at this scale, and the page scrolls. */
+const LGMIN = Math.max(12 / FS, 14 / FN) + 0.005;
 const tw = (s, fs) => String(s).length * fs * 0.6 + 2;               /* a label's width, near enough for Lexend at that size */
 /* fit (a height in units, the all-multiple-choice paper's four graphs): a grid taller than that is drawn with smaller squares, still
    square, to that height — its numbers the same size, on every second numbered line (every fourth …) where they would crowd
@@ -325,7 +329,7 @@ const HOW = 'Tap two points on the line. The line is drawn through them.';
 const FULL = 'Three points at most. Tap a point to take it away.';
 function widget(id, p, a, o) {
   o = o || {}; const g = geom(p);
-  return '<div class="lgw" data-lgw="' + id + '" style="--lgar:' + (Math.round(g.W / g.H * 1000) / 1000) + '"><div class="lgrd" id="lgr' + id + '" aria-hidden="true"></div>' +
+  return '<div class="lgw" data-lgw="' + id + '" style="--lgar:' + (Math.round(g.W / g.H * 1000) / 1000) + ';--lgmin:' + Math.ceil(g.W * LGMIN) + 'px"><div class="lgrd" id="lgr' + id + '" aria-hidden="true"></div>' +
     '<div class="lgg" id="lgg' + id + '" role="application" tabindex="0" data-lg="' + id + '" aria-roledescription="coordinate grid" aria-label="' + esc(o.label || 'Coordinate grid') + '. Arrow keys move one grid line. Space places or takes away a point." aria-describedby="lgy' + id + '">' +
     svg(p, a, { mode: 'live', cur: o.cur || null }) + '</div>' +
     '<p class="lghow" id="lgh' + id + '" aria-hidden="true">' + HOW + '</p>' +

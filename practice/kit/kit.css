@@ -708,7 +708,7 @@ svg.cgg.cg-small{width:min(100%,14rem)}
 @media screen and (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--lgGrid:#60676F} }
 @media screen{ :root[data-theme="dark"]{--lgGrid:#60676F} }
 .lgp .lgw,.lgp>.ckrow{margin-left:var(--i2)} .lgp.solo .lgw,.lgp.solo>.ckrow{margin-left:0} .xq .lgp .lgw,.xq .lgp>.ckrow{margin-left:0}
-.lgw{margin-top:8px;max-width:min(28rem,calc(68vh * var(--lgar,1)));position:relative}
+.lgw{margin-top:8px;max-width:max(var(--lgmin,0px),min(28rem,calc(68vh * var(--lgar,1))));position:relative}   /* about two thirds of the window high, but never under the text's floors (--lgmin, lgraph.js LGMIN; K7, 29 Nov 2026): a taller grid scrolls with the page */
 .lgg{position:relative;border-radius:10px;cursor:crosshair;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .lgg:focus{outline:none} .lgkb .lgg:focus{outline:2px solid var(--focus);outline-offset:3px}
 .lgw.locked .lgg{cursor:default}

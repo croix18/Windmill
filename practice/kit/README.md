@@ -1883,3 +1883,38 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
   "Question 1, not answered". It now fills each box with its own string, as part T does (`boxesOf`, `boxSel`). The fixture's
   Q2 is now (a) a table of three boxes and (b) the line, so the grid part Y builds on shares its question with a part that has
   boxes (contentVersion 4, 11 points).
+
+## 29 Nov 2026 — the second look's kit rulings, K7 and K8 (`lgraph.js`, `kit.css`, `ui.js`; checks `figtext_page.js`, `lgraph_page.js`, `help_page.js`)
+- **K7: a grid is never drawn under its text's floors** (ruling 37). The widget was held to about two thirds of the window's
+  height (`.lgw` max-width `68vh` times its aspect ratio). On a short window that shrank a tall grid's text: R1 measured A7 Unit
+  10's Q9(b) at 9.2 px numbers on 1366 × 650 (a Chromebook's browser window) and 360 × 640, and Unit 7's Q1(b) at 10.5 px.
+  - The widget now carries `--lgmin`, the width at which its numbers are 12 px and its names 14 px (`lgraph.js` `LGMIN`), and
+    is never narrower than that unless its column is. A grid taller than the window scrolls with the page.
+  - The keyboard's cursor is kept on the screen as the arrow keys move it, below the stopwatch's bar (`ui.js` `lgSeen`).
+  - Part Z also measures at 1366 × 650 and 360 × 640.
+  - Part Y puts the unit's tallest grid on a window about 0.7 of its height:
+    - by keyboard at 1366, the cursor stays on the screen from the top row to the bottom one, and Space places at both;
+    - by touch at 360, a tap places in the top row, a finger on the y numbers scrolls the page down without placing anything,
+      and a tap places in the bottom row and draws the line.
+- **K8: part W reads every help line of 300 sets** (ruling 38: on 13 sets it missed 119 of A7 Unit 10's lines at 360 px, which
+  R1's reading of every rung over 300 sets found).
+  - One page at each width. Each set is opened by its link in the page (`#set-n`, which the page draws as it changes), its
+    Hints 1–3 are opened in the page and their math drawn, and every line is measured.
+  - About a third of a second a set at each width (`KIT_HELP_SETS` sets the count).
+  - After the first 25 lines, each Hint that has lines too wide is reported with the sets it has them in.
+- **Proved** (29 Nov 2026):
+  - **Fixture:** everything passes — run.py for student and teacher, pack, the exam server, `build_exam.py` (start-up 12 ms) and
+    exam_show. Part Z's smallest sizes are 12.7 px and 14.1 px, at 360 × 640. Part Y's tallest grid is 440 px on a 307 px
+    window by keyboard and on a 318 px window by touch.
+    - With `a27ce25`'s `ui.js`, `lgraph.js` and `kit.css` the grid shrinks to 163 px on a 240 px window, never taller.
+    - With only `a27ce25`'s `ui.js`, the cursor leaves the screen: (0, 2) at 353–372 px of a 307 px window.
+  - **K7 on S's copies of A7 Units 10 and 7:** with `a27ce25`, part Z fails at both short windows.
+    - Unit 10 Q9(b): 9.4 and 10.4 px on 1366 × 650; 9.2 and 10.3 px on 360 × 640.
+    - Unit 7 Q1(b): 10.7 and 11.9 px; 10.5 and 11.7 px.
+    - With this kit both pages pass at all six sizes (smallest 12.7 and 14.1 px, the grid at its floor on 1366 × 650).
+  - **K8, part W over sets 1–300** (about 3 minutes):
+    - S's Unit 10: 121 lines — Q1 Hint 3 in 54 sets and Q9(a) Hint 3 in 20 at 360 px, and Q1 Hint 3 in 2 sets at 390 —
+      where the old part W found none.
+    - The published Unit 10 (`40ff5ce`): 717 lines.
+    - S's Unit 7: none of 282,286.
+  - **Locks:** unchanged throughout.

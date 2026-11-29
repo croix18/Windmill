@@ -22,9 +22,11 @@
       px across (2 up and down), the padding left and right within 2 px of each other, each side 2 to 14 px (the lead, 27 Nov 2026).
    W. no help line wider than its box (29 Nov 2026, the lead's K3; R1 on A7 Unit 7, ruling 18: a line of Hint 2 scrolled sideways with
       no cue and hid the pair that differs): at 360 and 390 px, with Hints 1–3 open on every question part and their math drawn, on
-      set 7 in light and in dark and on sets 1–12 (KIT_HELP_SETS=<n> for more) in light, no line of a Hint scrolls sideways or is cut
-      off (its content wider than its box) and none reaches past its Hint's box. Each failure names the width, the set, the Hint and
-      the line.
+      set 7 in light and in dark and on sets 1–300 (KIT_HELP_SETS=<n>; 29 Nov 2026, the lead's K8: on 13 sets it missed 119 of A7
+      Unit 10's lines at 360, as R1's reading of every rung over 300 sets found) in light — one page at each width, each set opened
+      by its link in the page — no line of a Hint scrolls sideways or is cut off (its content wider than its box) and none reaches
+      past its Hint's box. The first 25 lines are named (the width, the set, the Hint, the line); then each Hint with lines too
+      wide, the sets it has them in.
    KIT_X_SHOTS=<folder> saves the card at each size and theme as a student sees it, and again after a related chip. */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -125,8 +127,9 @@ async function openRungs(pg) {
 
 (async () => {
   const b = await chromium.launch(); let figs = 0, labels = 0, worst = { px: 99, cr: 99 }, cardsSeen = 0, cardWorst = { cr: 99, label: 99 }, flows = 0, labelsSeen = 0, labWorst = { dx: 0, pad: 0 };
-  let linesSeen = 0, linesWide = 0, lineSets = 0; const wideSeen = {};
+  let linesSeen = 0, linesWide = 0, lineSets = 0; const wideSeen = {}, byHint = {};
   const noteLines = (W, set, r) => { linesSeen += r.n; lineSets++; r.out.forEach(o => { const k = W + '|' + set + '|' + o.where + '|' + o.t; if (wideSeen[k]) return; wideSeen[k] = 1; linesWide++;
+    const h = W + ' px, ' + o.where.replace(/ of \d+([a-z]*)$/, (m0, l) => ' of Q' + m0.replace(/^ of /, '')); (byHint[h] = byHint[h] || new Set()).add(set);
     if (linesWide <= 25) fail(W + ' px, set ' + set + ', ' + o.where, 'a line ' + o.what + ': "' + o.t + '"'); else bad++; }); };
   for (const scheme of ['light', 'dark']) for (const [W, H] of [[390, 844], [1280, 800], [360, 780]]) {
     const where = scheme + ' ' + W, touch = W < 900;
@@ -243,21 +246,26 @@ async function openRungs(pg) {
     if (errs.length) fail(where, 'page errors: ' + errs.slice(0, 3).join(' | '));
     await ctx.close();
   }
-  /* W. sets 1–12 (KIT_HELP_SETS) at 360 and 390 in light: every Hint opened in the page, its math drawn, every line measured */
-  { const NS = Math.max(1, +(process.env.KIT_HELP_SETS || 12));
+  /* W. sets 1–300 (KIT_HELP_SETS) at 360 and 390 in light: one page at each width; each set opened by its link in the page (the page
+     draws it as the link changes), every Hint opened in the page, its math drawn, every line measured */
+  let wSecs = 0;
+  { const NS = Math.max(1, +(process.env.KIT_HELP_SETS || 300)), t0 = Date.now();
     for (const W of [360, 390]) { const ctx = await b.newContext({ viewport: { width: W, height: 800 }, hasTouch: true, reducedMotion: 'reduce' }); await ctx.addInitScript(() => { window.KIT_PAGER_OFF = true; });
       const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+      await pg.goto('file://' + page0 + '#set-1'); await sleep(300);
       for (let set = 1; set <= NS; set++) { if (set === 7) continue;
-        await pg.goto('about:blank'); await pg.goto('file://' + page0 + '#set-' + set); await sleep(300);
-        await pg.evaluate(() => { const ids = [...document.querySelectorAll('[data-rung][data-to="1"]')].map(x => x.getAttribute('data-rung'));
-          for (const id of ids) for (const to of [1, 2, 3]) { const el = document.querySelector('[data-rung="' + id + '"][data-to="' + to + '"]'); if (el) el.click(); } });
-        if (!await katexDrawn(pg)) fail(W + ' px, set ' + set, 'the Hints\' math was not drawn within 8 s'); await sleep(120);
+        if (set > 1) await pg.evaluate(n => new Promise(r => { addEventListener('hashchange', () => setTimeout(r, 0), { once: true }); location.hash = '#set-' + n; }), set);
+        const opened = await pg.evaluate(() => { const ids = [...document.querySelectorAll('[data-rung][data-to="1"]')].map(x => x.getAttribute('data-rung'));
+          for (const id of ids) for (const to of [1, 2, 3]) { const el = document.querySelector('[data-rung="' + id + '"][data-to="' + to + '"]'); if (el) el.click(); } return ids.length; });
+        if (!opened) fail(W + ' px, set ' + set, 'no Hint to open'); if (!await katexDrawn(pg)) fail(W + ' px, set ' + set, 'the Hints\' math was not drawn within 8 s');
         noteLines(W, set, await pg.evaluate(measureLines)); }
       if (errs.length) fail(W + ' px (sets 1–' + NS + ')', 'page errors: ' + errs.slice(0, 3).join(' | '));
-      await ctx.close(); } }
+      await ctx.close(); }
+    wSecs = Math.round((Date.now() - t0) / 1000); }
   if (linesWide > 25) console.log('FAIL … and ' + (linesWide - 25) + ' more lines wider than their box');
+  Object.keys(byHint).forEach(h => { const ss = [...byHint[h]].sort((a, c) => a - c); console.log('FAIL ' + h + ': lines wider than their box in ' + ss.length + ' sets (' + ss.slice(0, 8).join(', ') + (ss.length > 8 ? ', …' : '') + ')'); });
   await b.close();
   console.log('help_page: ' + figs + ' pictures, ' + labels + ' labels at 390 px, light and dark; smallest label ' + worst.px.toFixed(1) + ' px, lowest contrast ' + worst.cr.toFixed(2) +
-    '; the card: ' + flows + ' runs of tap, keys, Esc, ×, backdrop, a related chip and Back, and ' + cardsSeen + ' cards opened at 360, 390 and 1280 (lowest contrast of a text or a picture\'s label ' + cardWorst.cr.toFixed(2) + ', smallest picture label ' + cardWorst.label.toFixed(1) + ' px); ' + labelsSeen + ' labels on boxes in the cards and the Hints, each centered (at most ' + labWorst.dx.toFixed(1) + ' px off) with even padding (at most ' + labWorst.pad.toFixed(1) + ' px apart); ' + linesSeen + ' help lines on ' + lineSets + ' set pages at 360 and 390, ' + (linesWide ? linesWide + ' wider than their box' : 'none wider than its box') + ' — ' + (bad ? bad + ' problems' : 'all readable'));
+    '; the card: ' + flows + ' runs of tap, keys, Esc, ×, backdrop, a related chip and Back, and ' + cardsSeen + ' cards opened at 360, 390 and 1280 (lowest contrast of a text or a picture\'s label ' + cardWorst.cr.toFixed(2) + ', smallest picture label ' + cardWorst.label.toFixed(1) + ' px); ' + labelsSeen + ' labels on boxes in the cards and the Hints, each centered (at most ' + labWorst.dx.toFixed(1) + ' px off) with even padding (at most ' + labWorst.pad.toFixed(1) + ' px apart); ' + linesSeen + ' help lines on ' + lineSets + ' set pages at 360 and 390 (' + wSecs + ' s for sets 1–' + Math.max(1, +(process.env.KIT_HELP_SETS || 300)) + '), ' + (linesWide ? linesWide + ' wider than their box' : 'none wider than its box') + ' — ' + (bad ? bad + ' problems' : 'all readable'));
   process.exit(bad ? 1 : 0);
 })();

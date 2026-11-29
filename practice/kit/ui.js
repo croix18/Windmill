@@ -485,9 +485,17 @@ document.addEventListener('keydown', function(e){
   else if (e.key === 'ArrowUp') n = {i: c.i, j: Math.min(g.ny, c.j + 1)}; else if (e.key === 'ArrowDown') n = {i: c.i, j: Math.max(0, c.j - 1)};
   else if (e.key === 'Home') n = LG.home(it.x);
   if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); lgKb(true); lgPlace(it, c); return; }
-  if (!n) return; e.preventDefault(); lgKb(true); u.cur = n; lgPaint(it, true);
+  if (!n) return; e.preventDefault(); lgKb(true); u.cur = n; lgPaint(it, true); lgSeen(it);
   var k = $('lgk' + it.id); if (k) k.textContent = LG.cursorWords(it.x, S.ans[it.id], n.i, n.j);
 });
+/* a grid taller than the window (29 Nov 2026, the lead's K7: drawn no smaller than its text's floors, it can be): the keyboard's
+   cursor is kept on the screen, below the stopwatch's bar, the page scrolling with it as the arrow keys move it */
+function lgSeen(it){
+  var r0 = document.querySelector('#lgg' + it.id + ' .lgcur .lgring'); if (!r0) return;
+  var r = r0.getBoundingClientRect(); if (!r.width && !r.height) return;
+  var w = document.querySelector('.watch'), top = (w && w.offsetParent && getComputedStyle(w).position === 'sticky' ? Math.max(0, w.getBoundingClientRect().bottom) : 0) + 12, bot = window.innerHeight - 12;
+  if (r.top < top) window.scrollBy(0, r.top - top); else if (r.bottom > bot) window.scrollBy(0, r.bottom - bot);
+}
 /* the place a student is sent to in a question: its box, its first choice, or its number line */
 function fieldOf(host, id){ return $('a' + id) || host.querySelector('.ch input') || host.querySelector('.nlpt') || host.querySelector('.cgc') || host.querySelector('.lgg'); }
 function render(){
