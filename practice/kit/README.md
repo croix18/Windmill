@@ -1828,3 +1828,52 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
   360 px, −5 and −4 2.0 px apart (a space is 3.9) | set 29 8 (−8…8) at 1280 px, −5 and −4 −0.4 px apart (a space is 6.0)". With
   `a5ee6a7`'s `lgraph.js` it fails on the comma, on the fixture (its own part's "1000 … 2000") and on A7 Unit 10 (570 numbers;
   set 2 Q9(b)'s axis "1000 1500 2000 2500").
+
+## 29 Nov 2026 — the A7 Unit 7 review's kit rulings, K2–K6 (`explain.js`, `core.js`, `lgraph.js`, `ui.js`, `kit.css`; checks `help.js`, `hints.js`, `help_page.js`, `figtext_page.js`, `page.js`, `lgraph_page.js`)
+- **K2 — a definition that starts with math keeps its letter.** The card read "Y = px, with p the constant of proportionality"
+  (R3): `lead()` capitalized any first letter. Now `X.cap` capitalizes a word and leaves math as written: a lone letter is a
+  quantity ("y = px, …", "x-axis, …", "k, the constant …"), and so is "a" before a sign, a comma or a digit; "a number …" is a
+  word ("A number …"). A Why: that goes on in math after its property sentence keeps its letter too (`X.whyOf`). `check/help.js`
+  draws three cards of its own and a Why: on every run, and holds every card of the unit to it.
+- **K4 — two walkthrough steps.** Times 10, 100, …: "To find 75 · 10, write 75, then put one 0 on the end." (it was "75 · 10: work
+  out 1 · 75, then …"; 20 · 6 still works out 2 · 6). Taking away tens, hundreds, …: a step in that place, "Think in hundreds:
+  take 7 hundreds from the 7 hundreds in 750." (it was "Count back from 750 by 700."; a single digit still counts back). Neither
+  states its answer, and both start with words — A7 Units 10 and 7 allow no sentence that starts with a numeral, and their
+  coaches put "To find" only before "work out". A unit on `LEGACY_TIMES` keeps both sentences as they were (its readers and its
+  translations hold them: M7 Unit 4's Portuguese has "# × #: work out # × #, then put one # on the end."). `check/hints.js`
+  holds both texts, reads 9,266 such hints for the answer and for a numeral first, and holds the legacy sentences.
+- **K3 — no help line wider than its box.** A line of a Hint scrolled sideways with no cue (R1, ruling 18). `help_page.js` part W:
+  at 360 and 390 px, Hints 1–3 open on every question part and their math drawn, on set 7 (light and dark) and sets 1–12
+  (`KIT_HELP_SETS`) — no line of a Hint scrolls sideways or is cut off (its content wider than its box) or reaches past its Hint.
+- **K6 — every figure's text at four widths.** Figure text was measured at 390 px only. `page.js` part Z (`figtext_page.js`):
+  at 360, 390, 1280 and 1366 px on sets 1–40 (`KIT_FIG_SETS`), every text of every drawing in a question's card, as drawn —
+  its font size times the drawing's scale where it stands — an axis number at least 12 px and every other text (the labels a
+  student reads) at least 14 px (ruling 36's floors). An axis number is a text of class `tick` (a unit's figures), `lgn`, `nlb`
+  or `cgb` (the kit's), or a classless text that is only a number. On a student page: a teacher copy's questions are its unit's
+  (its key's grid, under the question, is the teacher's). The kit's own grid names drew at 13.6 px at 360: `lgraph.js` `FN` and
+  `.lgname` are 15 units now (14.6 px at 360).
+- **K5 — the all-multiple-choice paper.** A7 Unit 7's Q1 ran over four pages (R1: the head alone, then the stem and (a), then
+  "b. Which graph shows the relationship?" alone, then the four graphs, each 122 mm tall). Now the four graphs take about half a
+  page: drawn with `fit: CHOICE_H`, a graph taller than 58 mm (at its 9-pt numbers) gets smaller squares, still square and at
+  least 11 units (2.6 mm), and its numbers on every second numbered line where they would crowd, never smaller (`geom(p, fit)`,
+  `choiceMM`). A part's line stays with its graphs (`.ppart>.line`, `break-after: avoid`). And only the stem keeps with the
+  section's name: on a test or a make-up the name is the first line of its section's first question's head (`ui.js` `pqTest`),
+  one unbreakable block with the stem and its figure, and that question (`.pqfirst`) may go on past the page between its parts;
+  every other question is still never split. A section that prints no question keeps its name in a `.pkeep` of its own. The
+  worksheet and `teacher.js`'s fixed tests are as they were. `page.js` checks the name's block and every part's line on every
+  form; part Y holds each of the four graphs to 58 mm, the four to 135 mm, and their numbers a space apart.
+- **Proved** (29 Nov 2026): on the fixture, run.py (student and teacher), pack, the exam server, `build_exam.py` (start-up 11 ms)
+  and exam_show pass; its part Z's smallest axis number 13.1 px and label 14.6 px. With `5c015c5`'s kit part Z fails on the
+  fixture's grid names (13.6 px at 360), part Y on the four graphs (A7 Unit 7's teacher copy: "each 92.3 mm tall, the four 192
+  mm"), `page.js`'s print predicates on every section name and 30 of 60 parts of three make-ups, `help.js` on the cards (A7 Unit
+  7's eqProp: "Y = px, …") and `hints.js` on the two steps; with the x numbers planted at 11 units part Z fails (10.7 px at 360,
+  11.7 at 390). A7 Unit 10 (40ff5ce, a detached worktree; the locks unchanged): every unit check passes, its teacher copy's
+  run.py passes, and `page.js` fails only part Z at 360 on its own figures — Q3 (numbers 11.4 px, names 13.6) and Q6 (numbers
+  11.7, point labels 13.3); 390, 1280 and 1366 pass. Part W finds 23 of its help lines wider than their box over sets 1–12 and
+  7 at 360 and 390 (the slope fractions of Hint 3 of Q6(a), Q11(a) and Q16, and Hint 2 of Q16: 184–305 px in 179–268 px
+  boxes), which the old `help_page.js` passed. Its all-multiple-choice Test A prints on 12 pages (13 before) and five make-ups
+  on 65 (75), no part's line apart from its graphs (three before). A7 Unit 7 (a copy of S's of 29 Nov, 00:22): its Test A on 15
+  pages (18: the head alone on page 1, "b. Which graph shows the relationship?" alone on page 3) and five make-ups on 77 (86:
+  the head alone on all five, a line alone on two), each graph 58 mm tall (91–122); part W finds 120 lines (Q1(a) Hint 3, Q10
+  Hints 2–3, Q14(a) Hints 2–3 among them); part Z fails Q2 at 1280 and 1366 (numbers 9.7 px, names 11.5 — ruling 17) and Q11
+  at 360 (11.4, 12.9). Its own checks fail the same on either kit (S's work on Q8, in progress).

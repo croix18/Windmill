@@ -42,4 +42,30 @@ K.slot('kit-check', 1, 'times');
 [[K.hint.div(Q(12), Q(3)), 'Think: 3 · ? = 12.'], [K.hint.mul(Q(26), Q(14, 10)), 'Break it up: 26 · 1.4 = 26 · 1 + 26 · 0.4 = 26 + 10.4. Now add.']]
   .forEach(([got, want]) => { if (got !== want) tfails.push('a unit not on LEGACY_TIMES: "' + got + '", not "' + want + '"'); });
 if (tfails.length) { console.log('HINT CHECK FAILED — a hint writes × for multiplication (write a dot or parentheses):\n' + tfails.slice(0, 20).join('\n')); process.exit(1); }
-console.log('hints: ' + n + ' division and halving hints read; none states its answer; ' + m + ' hints of every kind read, none writes ×');
+/* the lead's K4 (29 Nov 2026; R3 on A7 Unit 7): times 10, 100, … writes the other number, then the zeros ("To find 75 · 10, write
+   75, then put one 0 on the end.", never "work out 1 · 75"), and taking away tens, hundreds, … is a step in that place ("Think in
+   hundreds: take 7 hundreds from the 7 hundreds in 750.", never "Count back from 750 by 700."). Neither states its answer, and
+   neither starts with a numeral (A7 Units 10 and 7: no sentence starts with one). A unit on LEGACY_TIMES keeps its sentences. */
+const kfails = []; let kn = 0;
+const token = (h, v) => new RegExp('(?<![\\d.,])' + S(v).replace(/[.]/g, '\\.') + '(?![\\d]|\\.\\d)').test(h);
+[[K.hint.mul(Q(75), Q(10)), 'To find 75 · 10, write 75, then put one 0 on the end.'], [K.hint.mul(Q(10), Q(75)), 'To find 10 · 75, write 75, then put one 0 on the end.'],
+ [K.hint.mul(Q(75), Q(100)), 'To find 75 · 100, write 75, then put 2 zeros on the end.'], [K.hint.mul(Q(20), Q(6)), '20 · 6: work out 2 · 6, then put one 0 on the end.'],
+ [K.hint.sub(Q(750), Q(700)), 'Think in hundreds: take 7 hundreds from the 7 hundreds in 750.'], [K.hint.sub(Q(400), Q(70)), 'Think in tens: take 7 tens from the 40 tens in 400.'],
+ [K.hint.sub(Q(150), Q(100)), 'Think in hundreds: take 1 hundred from the 1 hundred in 150.'], [K.hint.sub(Q(12), Q(5)), 'Count back from 12 by 5.'], [K.hint.sub(Q(9), Q(0)), 'Count back from 9 by 0.']]
+  .forEach(([got, want]) => { kn++; if (got !== want) kfails.push('"' + got + '", not "' + want + '"'); });
+const kread = (h, v, own, what) => { kn++;
+  if (/work out 1 ·/.test(h)) kfails.push(what + ': "' + h + '" (write the number, then the zeros)');
+  if (/^\d/.test(h) && /[A-Za-z]{3,}/.test(h) && !/: work out /.test(h)) kfails.push(what + ': "' + h + '" starts with a numeral');
+  if (own.indexOf(v) < 0 && token(h, Q(v)) || says(h, Q(v))) kfails.push(what + ': "' + h + '" states its answer, ' + v); };
+for (let a = 1; a <= 3000; a += (a < 200 ? 1 : 7)) {
+  for (const r of [10, 100, 1000]) { kread(K.hint.mul(Q(a), Q(r)), a * r, [a, r], a + ' · ' + r); kread(K.hint.mul(Q(r), Q(a)), a * r, [a, r], r + ' · ' + a); }
+  for (const b of [10, 20, 30, 50, 70, 90, 100, 200, 500, 700, 900, 1000, 2000, 5000]) { if (a < b) continue;
+    const h = K.hint.sub(Q(a), Q(b)), d = b / 10 ** (String(b).length - 1);
+    if (/^Count back/.test(h)) kfails.push(a + ' − ' + b + ': "' + h + '" (a step in that place)');
+    kread(h, a - b, [a, b, d, Math.floor(a / 10), Math.floor(a / 100), Math.floor(a / 1000)], a + ' − ' + b); } }
+K.slot(K.LEGACY_TIMES[0], 1, 'times');
+[[K.hint.mul(Q(75), Q(10)), '75 × 10: work out 1 × 75, then put one 0 on the end.'], [K.hint.sub(Q(750), Q(700)), 'Count back from 750 by 700.']]
+  .forEach(([got, want]) => { kn++; if (got !== want) kfails.push('a unit on LEGACY_TIMES: "' + got + '", not "' + want + '" as before'); });
+K.slot('kit-check', 1, 'times');
+if (kfails.length) { console.log('HINT CHECK FAILED — times 10 and taking away tens or hundreds (the lead\'s K4):\n' + kfails.slice(0, 20).join('\n')); process.exit(1); }
+console.log('hints: ' + n + ' division and halving hints read; none states its answer; ' + m + ' hints of every kind read, none writes ×; ' + kn + ' times-10 and take-away-tens hints read, each writes the number or works in its place, none states its answer or starts with a numeral');

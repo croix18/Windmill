@@ -307,13 +307,22 @@ module.exports = async function partY(b, rawContext, url, U, dir, fail) {
         lines: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => s.querySelectorAll('.lgln').length), dots: pp.querySelectorAll('.plgc .lgpt').length,
         pt: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => Math.round(13.5 * s.getBoundingClientRect().width / s.viewBox.baseVal.width * 0.75 * 10) / 10),   /* the numbers' size in print: 13.5 units at the graph's scale, px → pt */
         past: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).filter(s => s.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length,
-        rows: new Set(Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => Math.round(s.getBoundingClientRect().top))).size })));
+        rows: new Set(Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => Math.round(s.getBoundingClientRect().top))).size,
+        /* about half a page (29 Nov 2026, the lead's K5): each graph's height and the four's block in mm, and the numbers never crowd —
+           two x numbers side by side a space apart (0.3 of their size), two y numbers one over the other with room between */
+        mm: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => Math.round(s.getBoundingClientRect().height * 25.4 / 96 * 10) / 10),
+        block: Math.round((pp.querySelector('.pchoices') || pp).getBoundingClientRect().height * 25.4 / 96 * 10) / 10,
+        crowd: Array.from(pp.querySelectorAll('.plgc svg.lgsvg')).map(s => { const fs = parseFloat(getComputedStyle(s.querySelector('.lgn')).fontSize) * s.getBoundingClientRect().width / s.viewBox.baseVal.width, bad = [];
+          const xs = Array.from(s.querySelectorAll('.lgnx')).map(t => t.getBoundingClientRect()).sort((a, b) => a.left - b.left), ys = Array.from(s.querySelectorAll('.lgny')).map(t => t.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+          xs.forEach((r, i) => { if (i && r.left - xs[i - 1].right < 0.3 * fs) bad.push('x'); }); ys.forEach((r, i) => { if (i && r.top - ys[i - 1].bottom < 0.1 * fs) bad.push('y'); }); return bad.join(''); }).join('') })));
       if (!mc.length) F('the all-multiple-choice paper has no four lines');
       mc.forEach((m, k) => { if (m.alts.length !== 4 || new Set(m.alts).size !== 4 || m.lines.some(n => n !== 1) || m.dots) F('the all-multiple-choice paper\'s graphs ' + (k + 1) + ': ' + JSON.stringify(m));
         if (m.blank) F('the all-multiple-choice paper still prints a blank grid');
         if (!/^Which graph shows /.test(m.line)) F('the all-multiple-choice line is "' + m.line + '"');
         if (m.pt.some(v => v < 8.95)) F('the four graphs print their numbers at ' + m.pt.join(', ') + ' pt (the blank grid\'s floor is 9)');
-        if (m.past || m.rows !== 2) F('the four graphs do not fit two by two on the page (' + m.past + ' past its edge, ' + m.rows + ' rows)'); });
+        if (m.past || m.rows !== 2) F('the four graphs do not fit two by two on the page (' + m.past + ' past its edge, ' + m.rows + ' rows)');
+        if (m.mm.some(v => v > 58.5) || m.block > 135) F('the four graphs take more than about half a page: each ' + m.mm.join(', ') + ' mm tall (58 at most), the four ' + m.block + ' mm (135 at most)');
+        if (m.crowd) F('the four graphs\' numbers crowd (' + m.crowd + '): a number on every second line, not smaller'); });
       if (SHOTS) { const e = await p.$('#printview .pform:not(.pkeyform) .ppart:has(.plgc)'); if (e) await e.screenshot({ path: path.join(SHOTS, 'print-four-graphs.png') }); }
       await p.emulateMedia({ media: 'screen' }); await p.click('#pvClose'); await p.setViewportSize({ width: 1280, height: 900 });
     }

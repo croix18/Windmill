@@ -5,7 +5,7 @@
       unchecked answers; results buttons practise in "Check as I go"; test mode says only "can't read this yet";
       tap targets; the keypad is not a tab stop; a bad link does not open another set; no page errors; help on one part counts on
       its question's other parts not yet right (9c, 28 Nov 2026, ruling 32).
-   C–Y: see each part below (T, several boxes in one part; U, a walkthrough's order and no × — 15 Nov 2026; V, a circle graph the student builds, check/cgraph_page.js; W, scratch paper, check/scratch_page.js; Y, a line the student graphs on a grid, check/lgraph_page.js, 27 Nov 2026). A–Q see every question on one screen (the checks' switch, window.KIT_PAGER_OFF); R checks the
+   C–Y: see each part below (T, several boxes in one part; U, a walkthrough's order and no × — 15 Nov 2026; V, a circle graph the student builds, check/cgraph_page.js; W, scratch paper, check/scratch_page.js; Y, a line the student graphs on a grid, check/lgraph_page.js, 27 Nov 2026; Z, every figure's text at 360, 390, 1280 and 1366 px, check/figtext_page.js, 29 Nov 2026). A–Q see every question on one screen (the checks' switch, window.KIT_PAGER_OFF); R checks the
    pager — one question at a time, as on the FAST (pager.js, 14 Nov 2026) — as students have it (check/pager_page.js). */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -561,11 +561,17 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
       mk.tracker.forEach((t, k) => { if (!t || t.total !== nParts[k]) fail(word + ': key ' + 'ABCDE'[k] + ' has ' + (t ? 'a score tracker totalling ' + t.total : 'no score tracker') + ' for ' + nParts[k] + ' parts'); });
     };
     const mk = await p.evaluate(formShape);
-    /* a section's name is never left alone at the foot of a page (14 Nov 2026): on every form it is in one unbreakable block
-       with its first question */
-    const loose = await p.evaluate(() => Array.from(document.querySelectorAll('#printview .pform:not(.pkeyform) .psec')).filter(h => { const k = h.parentElement;
-      return !(k.classList.contains('pkeep') && k.firstElementChild === h && k.querySelector('.pq') && /avoid/.test(getComputedStyle(k).breakInside)); }).map(h => h.textContent.trim()));
-    if (loose.length) fail('make-up: a section name can print alone at the foot of a page: ' + loose.slice(0, 3).join(' | '));
+    /* a section's name is never left alone at the foot of a page (14 Nov 2026): on every form it is the first line of its first
+       question's head, one unbreakable block with the stem (29 Nov 2026, the lead's K5: only the stem keeps with the name; the
+       question may go on between its parts), or alone in a block of its own when its section prints no question */
+    const loose = await p.evaluate(() => Array.from(document.querySelectorAll('#printview .pform:not(.pkeyform) .psec')).filter(h => { const k = h.parentElement, q = k.parentElement;
+      return !(k.firstElementChild === h && /avoid/.test(getComputedStyle(k).breakInside) && (k.classList.contains('pqh') && k.querySelector('.stem') && q.classList.contains('pqfirst') && !/avoid/.test(getComputedStyle(q).breakInside) ||
+        k.classList.contains('pkeep') && !k.querySelector('.pq'))); }).map(h => h.textContent.trim()));
+    if (loose.length) fail('make-up: a section name can print alone at the foot of a page, or keeps its whole first question with it: ' + loose.slice(0, 3).join(' | '));
+    /* a part's line stays with its choices or graphs (K5): the part never splits and its line never ends a page */
+    const partBreak = await p.evaluate(() => Array.from(document.querySelectorAll('#printview .pform:not(.pkeyform) .ppart')).filter(pp => { const l = pp.querySelector(':scope > .line');
+      return !/avoid/.test(getComputedStyle(pp).breakInside) || l && l.nextElementSibling && !/avoid/.test(getComputedStyle(l).breakAfter); }).length);
+    if (partBreak) fail('make-up: ' + partBreak + ' parts can split, or print their line apart from their choices');
     if (mk.nf !== 3 || mk.nk !== 3) fail('make-up: ' + mk.nf + ' forms / ' + mk.nk + ' keys for 3');
     if (mk.names.some(n => n !== 1)) fail('make-up: a form without a name line');
     shapeFails(mk, 'make-up');
@@ -1103,6 +1109,8 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
   await require('./cgraph_page.js')(b, rawContext, url, U, dir, fail);
   /* Y. a line the student graphs on a grid (kit kind lgraph, 27 Nov 2026): run when the unit has one */
   await require('./lgraph_page.js')(b, rawContext, url, U, dir, fail);
+  /* Z. every figure's text at 360, 390, 1280 and 1366 px, against ruling 36's floors (29 Nov 2026, the lead's K6) */
+  await require('./figtext_page.js')(b, url, U, dir, fail);
   /* W. scratch paper (scratch.js, 15 Nov 2026): notes and graph paper per question, as students have it (and once with the checks' switch) */
   await require('./scratch_page.js')(rawContext, b.newContext, url, U, dir, fail);
   /* X. the test's touches (15 Nov 2026): the practice page's Test link on the site while the test is open; the teacher copy at #exam-pool */

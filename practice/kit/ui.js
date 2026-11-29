@@ -1524,7 +1524,7 @@ function mcOf(p){
       tag = CG.keyText(CG.graphOf(p));
     } else if (p.kind === 'lgraph'){                         /* a line to graph (27 Nov 2026): four graphs — the key, the unit's named mistakes, else the kit's — each a line alone */
       var ls = LG.choices(p, U.choices(p) || []); if (!ls) return null;
-      all = ls.map(function(l){ return '<span class="plgc">' + LG.svg(p, null, {mode: 'key', line: l, cls: 'lg-choice', paper: LG.choiceMM(p)}) + '</span>'; });   /* numbers at 9 pt (ruling 26) */
+      all = ls.map(function(l){ return '<span class="plgc">' + LG.svg(p, null, {mode: 'key', line: l, cls: 'lg-choice', paper: LG.choiceMM(p), fit: LG.CHOICE_H}) + '</span>'; });   /* numbers at 9 pt (ruling 26); the four in about half a page (K5) */
       tag = LG.keyText(p);
     } else {
       var key = p._ekey != null ? p._ekey : V.key(p), seen = [mcSame(key)], wrong = [];
@@ -1553,9 +1553,11 @@ function mcKey(it){                                         /* its row on the ke
    teacher copy's TEACHER_TEST); work space and no answer line (house rule 2). The student's sheet carries NO set number: the
    student page opens any set with its worked answers (#set-N), so a set number on a test is its answer key. The number is on
    the teacher's key, with a score tracker by benchmark. */
-function pqTest(d, qn){
+function pqTest(d, qn, name){
   var it = d.it, one = '<span class="pt">1 pt</span>';
-  var h = '<div class="pq"' + (d.k != null ? ' data-k="' + d.k + '"' : '') + '><div class="pqh">' + qidHtml(qidOf(d.si, d.ii, it), 'pqid') + '<div class="stem"><b class="num">' + qn + '.</b><span class="st">' + vStem(it) + '</span>' + (it.type === 'parts' ? '' : one) + '</div>' + fig(it) + '</div>';
+  /* a section's first question carries the section's name in its head (29 Nov 2026, the lead's K5): only the stem keeps with the
+     name — the name, the stem and its figure one unbreakable block — and the question may go on past the page between its parts */
+  var h = '<div class="pq' + (name ? ' pqfirst' : '') + '"' + (d.k != null ? ' data-k="' + d.k + '"' : '') + '><div class="pqh">' + (name || '') + qidHtml(qidOf(d.si, d.ii, it), 'pqid') + '<div class="stem"><b class="num">' + qn + '.</b><span class="st">' + vStem(it) + '</span>' + (it.type === 'parts' ? '' : one) + '</div>' + fig(it) + '</div>';
   var line = function(p, lab){ return '<div class="line">' + (lab ? '<b class="lab">' + lab + '.</b>' : '') + '<span class="st">' + mcLine(p) + '</span>' + one + '</div>'; };
   var choices = function(x){ return '<div class="pchoices">' + x.opts.map(function(o, k){ return '<div class="pch"><span class="pbox' + (it.type === 'multi' ? ' sq' : '') + '"></span><span class="cl">' + LET[k] + '.</span><span class="cv">' + vOpt(x, k) + '</span></div>'; }).join('') + '</div>'; };
   if (it.type === 'parts') it.parts.forEach(function(p, pi){ if (d.keep && !d.keep[pi]) return; h += '<div class="ppart" data-p="' + pi + '">' + line(p, p.label) + (p.kind === 'mc' ? choices(p) : mcChoices(p) || (p.kind === 'nline' ? NL.blankHtml(p) : p.kind === 'cgraph' ? CG.blankHtml(p) : p.kind === 'lgraph' ? LG.blankHtml(p) : '<div class="pwork"></div>')) + '</div>'; });
@@ -1581,11 +1583,13 @@ function testFormHtml(label, form){
   DS.forEach(function(sec, si){
     var pts = ITEMS.filter(function(it){ return it.sec === si; }).length;
     /* a section's name never prints alone at the foot of a page (Croix, 14 Nov 2026: "The tests are littered with that and I hate
-       it"): the name and its first question are one block (.pkeep), which moves to the next page whole */
-    h.push('<div class="pkeep"><h2 class="psec"' + (sec.si != null ? ' data-si="' + sec.si + '"' : '') + '><span class="bt">' + sec.title + '</span>' + (pts ? '<span class="ppts">' + pts + (pts === 1 ? ' point' : ' points') + '</span>' : '') + '</h2>');
+       it"): it is the first line of its first question's head, with the stem (29 Nov 2026, the lead's K5: the name and the whole
+       first question were one block, so A7 Unit 7's page 1 held the head alone); a section with no question printed keeps the
+       name in a block of its own */
+    var name = '<h2 class="psec"' + (sec.si != null ? ' data-si="' + sec.si + '"' : '') + '><span class="bt">' + sec.title + '</span>' + (pts ? '<span class="ppts">' + pts + (pts === 1 ? ' point' : ' points') + '</span>' : '') + '</h2>';
     /* no follow-through line under a section, nor anywhere (7 Nov 2026, Croix: the line goes "across everything"; ruling 19's scoring stands) */
-    sec.items.forEach(function(d, i){ if (d.out) h.push('<div class="pq pqout" data-k="' + d.k + '"></div>'); else { qn++; h.push(pqTest(d, qn)); } if (!i) h.push('</div>'); });
-    if (!sec.items.length) h.push('</div>');
+    sec.items.forEach(function(d){ if (d.out) h.push('<div class="pq pqout" data-k="' + d.k + '"></div>'); else { qn++; h.push(pqTest(d, qn, name)); name = ''; } });
+    if (name) h.push('<div class="pkeep">' + name + '</div>');
   });
   return h.join('');
 }

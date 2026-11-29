@@ -308,6 +308,11 @@ body.printing{background:var(--ground)}
 .psec{font:700 16px/1.3 var(--ui);border-bottom:1.5px solid #000;padding-bottom:3px;margin:20px 0 12px}
 .pq{margin:0 0 18px;break-inside:avoid;page-break-inside:avoid}   /* ruling 8: a question is never split across a page — the paper is the price (A7 Unit 6's printed Q11 split, 25 Oct 2026) */
 .pqh{break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid} .ppart{break-inside:avoid;page-break-inside:avoid}
+/* a test's paper (29 Nov 2026, the lead's K5; R1 on A7 Unit 7's all-multiple-choice paper: page 1 the head alone, then Q1's stem and
+   (a), then "b. Which graph shows the relationship?" alone, then its graphs): a section's first question carries the name in its
+   head (ui.js pqTest), and only that head — the name, the stem, its figure — keeps together; the question may go on past the page
+   between its parts. A part never splits, and its line stays with its choices or its graphs. */
+.pq.pqfirst{break-inside:auto;page-break-inside:auto} .ppart>.line{break-after:avoid;page-break-after:avoid}
 .pq .qfig{margin-top:8px}
 .ppart{margin:8px 0 0 var(--i1)} .ppart .line{margin-bottom:4px}
 .pans{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:8px 0 0 var(--i2);font:15px/1.3 var(--ui)}
@@ -710,7 +715,7 @@ svg.cgg.cg-small{width:min(100%,14rem)}
 svg.lgsvg{display:block;width:100%;height:auto;overflow:visible;color:var(--pen)}
 svg.lgsvg .lggl{fill:none;stroke:var(--lgGrid);stroke-width:1;vector-effect:non-scaling-stroke}
 svg.lgsvg .lgax{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke}
-svg.lgsvg .lgn{font:500 13.5px var(--ui);fill:currentColor} svg.lgsvg .lgname{font:600 14px var(--ui);fill:currentColor}
+svg.lgsvg .lgn{font:500 13.5px var(--ui);fill:currentColor} svg.lgsvg .lgname{font:600 15px var(--ui);fill:currentColor}   /* lgraph.js FN: 14 px or more at 360 px (K6, 29 Nov 2026) */
 svg.lgsvg .lgln{stroke:currentColor;stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
 svg.lgsvg .lgpt{fill:currentColor;stroke:var(--paper);stroke-width:1.5;vector-effect:non-scaling-stroke}
 svg.lgsvg .lgguide{fill:none;stroke:var(--hot);stroke-width:2;vector-effect:non-scaling-stroke}

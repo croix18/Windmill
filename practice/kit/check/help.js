@@ -136,8 +136,16 @@ Object.keys(GL).forEach(id => { const e = GL[id], w = 'card ' + id;
   else { if (h.indexOf(e.word) < 0 || h.indexOf('id="xcard-t"') < 0 || h.indexOf('id="xcard-d"') < 0) fail(w, 'X.card has no title or no definition');
     const order = ['xc-more', 'xc-sym', 'xc-ex', 'xc-watch', 'xc-see'].filter(c => h.indexOf(c) >= 0).map(c => h.indexOf(c)); if (order.some((v, i) => i && v < order[i - 1])) fail(w, 'X.card has its sections out of order');
     const chips = (h.match(/data-xsee="/g) || []).length, want = (e.see || []).map(s => X.cardOf(s)).filter((s, i, a) => s && s !== id && a.indexOf(s) === i).length; if (chips !== want) fail(w, 'X.card has ' + chips + ' related chips for ' + want + ' related words');
-    if (TIMES.test(h)) fail(w, 'X.card writes ×'); }
+    if (TIMES.test(h)) fail(w, 'X.card writes ×');
+    const shown = (/id="xcard-d">([\s\S]*?)<\/p>/.exec(h) || [])[1] || '', d0 = String(e.def).trim(), quantity = /^[a-z](?![a-z])/.test(d0) && !/^a\s+[a-z]{2}/.test(d0);
+    if (/^[a-z]/.test(d0) && shown.charAt(0) !== (quantity ? d0.charAt(0) : d0.charAt(0).toUpperCase())) fail(w, 'the card shows its definition as "' + shown.slice(0, 40) + '…" (a definition that starts with math keeps its letter as written; a word is capitalized)'); }
 });
+/* the lead's K2 (29 Nov 2026; R3: the card read "Y = px, with p …"): a definition that starts with math keeps its letter as written, and so
+   does a Why: that goes on in math; a word is still capitalized. Three cards drawn for the check and taken away again. */
+{ const T = [['y = px, with p the constant of proportionality', 'y = px, with p the constant of proportionality.'], ['a number that tells how many', 'A number that tells how many.'], ['x-axis, the number line across', 'x-axis, the number line across.']];
+  T.forEach(([d, want], i) => { const id = '__k2' + i; X.gloss({ [id]: { word: 'test ' + i, def: d, more: 'A test.' } }); const s = (/id="xcard-d">([\s\S]*?)<\/p>/.exec(X.card(id)) || [])[1]; delete GL[id];
+    if (s !== want) fail('the card', 'shows the definition "' + d + '" as "' + s + '" (want "' + want + '")'); });
+  const wy = X.whyOf('the [[addProp]]: x + 3 − 3 = 5 − 3'); if (!/\. x \+ 3 − 3 = 5 − 3$/.test(wy)) fail('a Why:', 'reads "' + wy + '" (math after the property keeps its letter as written)'); }
 Object.keys(met).forEach(id => { if (!GL[id]) fail(met[id], 'the term "' + id + '" is met in the help but is not in the glossary'); else if (!X.cardOf(id) || !GL[X.cardOf(id)].more) fail(met[id], 'the term "' + id + '" opens no card'); });
 const fams = Object.keys(C.help.terms), missing = fams.filter(f => !seen[f]);
 missing.forEach(f => fail(f, 'never generated in ' + N + ' sets'));

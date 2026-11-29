@@ -64,6 +64,7 @@ const neg = q => q.n < 0n;
 const LEGACY_TIMES = ['a7u3', 'a7u4', 'a7u5', 'a7u6', 'm7u4', 'm7u8', 'm7u9', 'm7u10'];
 let UNIT_SEEN = null;
 const XS = () => UNIT_SEEN && LEGACY_TIMES.indexOf(UNIT_SEEN) >= 0 ? ' × ' : ' · ';
+const LEGACY = () => !!UNIT_SEEN && LEGACY_TIMES.indexOf(UNIT_SEEN) >= 0;   /* a unit built before the rule keeps its hints word for word (K4) */
 const TM = (a, b) => S(a) + XS() + S(b);
 const ASK = (b, a) => 'Think: ' + S(b) + XS() + '? = ' + S(a) + '.';
 const signSay = (a, b, what) => ' Then the sign: ' + (neg(a) && neg(b) ? 'both numbers are negative, so the ' + what + ' is positive.' : 'one number is negative, so the ' + what + ' is negative.');
@@ -77,10 +78,14 @@ function hintMul(a, b) {
     if (c.n <= 5n) return TM(a, b) + ' = ' + Array(Number(c.n)).fill(S(o)).join(' + ') + '.';
     return TM(a, b) + ' = ' + TM(o, Q(c.n - 1n)) + ' + ' + S(o) + ' = ' + S(qmul(o, Q(c.n - 1n))) + ' + ' + S(o) + '.';
   }
-  /* a round number: 20 × 6 → 2 × 6, then the zeros */
+  /* a round number: 20 × 6 → 2 × 6, then the zeros. Times 10, 100, …: write the other number, then the zeros (29 Nov 2026, the
+     lead's K4: "To find 75 · 10, work out 1 · 75, then …" read oddly), in words first, as Units 10 and 7 need (no sentence starts
+     with a numeral; their coaches put "To find" only before "work out") */
   for (const [r, o] of [[a, b], [b, a]]) {
     if (isInt(r) && isInt(o) && r.n >= 10n) { let k = r.n, z = 0; while (k % 10n === 0n) { k /= 10n; z++; }
-      if (z > 0 && k < 10n) return TM(a, b) + ': work out ' + TM(Q(k), o) + ', then put ' + (z === 1 ? 'one 0' : z + ' zeros') + ' on the end.'; }
+      const zeros = ', then put ' + (z === 1 ? 'one 0' : z + ' zeros') + ' on the end.';
+      if (z > 0 && k === 1n && !LEGACY()) return 'To find ' + TM(a, b) + ', write ' + S(o) + zeros;
+      if (z > 0 && k < 10n) return TM(a, b) + ': work out ' + TM(Q(k), o) + zeros; }
   }
   /* split the decimal factor if there is one, else the bigger one */
   let which = !isInt(a) && isInt(b) ? 0 : !isInt(b) && isInt(a) ? 1 : (big(a).n * big(b).d >= big(b).n * big(a).d ? 0 : 1);
@@ -114,9 +119,19 @@ function hintAdd(a, b) {
   if (isInt(a) && isInt(b)) { const p = split(b); if (p.length < 2) return 'Count on from ' + S(a) + ' by ' + S(b) + '.'; return S(a) + ' + ' + S(b) + ' = ' + S(a) + ' + ' + p.map(S).join(' + ') + ' = ' + S(qadd(a, p[0])) + ' + ' + S(p[1]) + '.'; }
   return 'Line up the decimal points, then add.';
 }
+/* taking away tens, hundreds, …: a step in that place (29 Nov 2026, the lead's K4: "Count back from 750 by 700." read oddly) —
+   "Think in hundreds: take 7 hundreds from the 7 hundreds in 750." It never says what is left. */
+const PLACE = ['', 'ten', 'hundred', 'thousand', 'ten thousand', 'hundred thousand', 'million'];
+function placeStep(a, b) {
+  if (b.n <= 0n) return null;
+  let d = b.n, z = 0; while (d % 10n === 0n) { d /= 10n; z++; }
+  if (z < 1 || z >= PLACE.length || d > 9n || a.n < b.n) return null;
+  const A = a.n / 10n ** BigInt(z), nm = c => S(Q(c)) + ' ' + PLACE[z] + (c === 1n ? '' : 's');   /* "the 1,250 hundreds": its comma */
+  return 'Think in ' + PLACE[z] + 's: take ' + nm(d) + ' from the ' + nm(A) + ' in ' + S(a) + '.';
+}
 function hintSub(a, b) {
   if (neg(b)) return 'Taking away ' + S(b) + ' is adding ' + S(big(b)) + '. ' + hintAdd(a, big(b));
-  if (isInt(a) && isInt(b)) { const p = split(b); if (p.length < 2) return 'Count back from ' + S(a) + ' by ' + S(b) + '.'; return S(a) + ' − ' + S(b) + ' = ' + S(a) + ' − ' + p.map(S).join(' − ') + ' = ' + S(qsub(a, p[0])) + ' − ' + S(p[1]) + '.'; }
+  if (isInt(a) && isInt(b)) { const p = split(b); if (p.length < 2) return (!LEGACY() && placeStep(a, b)) || 'Count back from ' + S(a) + ' by ' + S(b) + '.'; return S(a) + ' − ' + S(b) + ' = ' + S(a) + ' − ' + p.map(S).join(' − ') + ' = ' + S(qsub(a, p[0])) + ' − ' + S(p[1]) + '.'; }
   return 'Line up the decimal points, then subtract.';
 }
 function hintSq(a) { const two = a.n === 2n * a.d; return S(a) + '² means ' + TM(a, a) + (two ? '' : ' (not ' + TM(a, Q(2)) + ')') + '. ' + hintMul(a, a); }

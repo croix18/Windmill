@@ -39,7 +39,11 @@ X.teach = (html, mode, seen) => String(html == null ? '' : html).replace(/\[\[([
 
 /* ---- the card (27 Nov 2026): X.card(id) is the HTML, pure; the dialog below only opens, swaps and closes it */
 X.cardOf = id => { let k = id, n = 0; while (GL[k] && GL[k].card && n++ < 4) k = GL[k].card; return GL[k] ? k : null; };   /* a singular or plural opens its pair's card */
-const lead = s => { s = String(s || '').trim(); if (/^[a-z]/.test(s)) s = s.charAt(0).toUpperCase() + s.slice(1); return s && !/[.?!:]$/.test(s.replace(/<[^>]*>/g, '').trim()) ? s + '.' : s; };
+/* a sentence that starts with math keeps its letter as written (29 Nov 2026, the lead's K2: the card read "Y = px, with p …"):
+   a lone letter is a quantity, and so is "a" before a sign, a comma or a digit; "a number …" is a word and is capitalized */
+const MATH0 = /^(?:[b-z](?![a-z])|a(?=\s*[=<>≤≥≠+\-−·×÷\/^²³(,]|\d))/;
+X.cap = s => { s = String(s == null ? '' : s); return /^[a-z]/.test(s) && !MATH0.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+const lead = s => { s = X.cap(String(s || '').trim()); return s && !/[.?!:]$/.test(s.replace(/<[^>]*>/g, '').trim()) ? s + '.' : s; };
 const SEC = [['more', 'What it means'], ['sym', 'In symbols'], ['ex', 'Example'], ['watch', 'Watch out']];
 const XSVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6L18 18M18 6L6 18"/></svg>';   /* the close mark drawn, never a multiplication sign */
 X.card = (id, from) => {
@@ -204,7 +208,7 @@ const DOES = { addProp: 'lets you add the same number to both sides and keep the
   mulPropI: 'lets you multiply both sides by the same number, but a negative number reverses the symbol', distProp: 'says the number outside multiplies every term inside the parentheses',
   pyth: 'says a² + b² = c² in every right triangle, where c is the hypotenuse' };
 X.whyOf = w => String(w || '').replace(/^the \[\[(\w+)\]\](?:\.|:)?\s*(.*)$/, (m0, id, rest) => { if (!DOES[id]) return m0; if (/^(keeps|undoes|lets|says)\b/.test(rest) || /^[a-c]²/.test(rest)) rest = '';   /* a rest that only restates the property */
-  return 'the [[' + id + ']] ' + DOES[id] + '.' + (rest ? ' ' + rest.charAt(0).toUpperCase() + rest.slice(1) : ''); });
+  return 'the [[' + id + ']] ' + DOES[id] + '.' + (rest ? ' ' + X.cap(rest) : ''); });
 root.Kit = root.Kit || {}; root.Kit.X = X;
 if (typeof module !== 'undefined' && module.exports) module.exports = X;
 })(typeof window !== 'undefined' ? window : this);
