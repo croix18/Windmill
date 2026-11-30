@@ -545,7 +545,7 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
         headPts: forms.map(f => (/(\d+) points/.exec(f.querySelector('.pt2').textContent) || [])[1]),
         lines: forms.map(f => Array.from(f.querySelectorAll('.pnotes .pinote')).map(e => e.textContent.replace(/\s+/g, ' ').trim())),
         ft: forms.map(f => Array.from(f.querySelectorAll('.pft')).map(e => e.textContent.replace(/\s+/g, ' ').trim())),
-        period: forms.map(f => /class periods?|Stop when the period ends/.test(f.textContent)), oneDay: !!(window.TEACHER_TEST && !window.TEACHER_TEST.two_day),
+        period: forms.map(f => (/Show your work|worth 1 point|One point for each|class periods?|Stop (?:working )?when|continue (?:from )?where you/i.exec(f.textContent) || [''])[0]),
         tracker: keys.map(k => { const t = k.querySelector('table.ptrack'); if (!t) return null; const rows = Array.from(t.querySelectorAll('tbody tr')); return { n: rows.length, total: rows.length ? parseInt(rows[rows.length - 1].cells[2].textContent, 10) : NaN }; }) };
     };
     const shapeFails = (mk, word) => {
@@ -555,7 +555,9 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
       mk.ptLabels.forEach((x, k) => { if (x !== nParts[k]) fail(word + ': form ' + 'ABCDE'[k] + ' shows ' + x + ' point labels for ' + nParts[k] + ' parts'); });
       mk.secPts.forEach((x, k) => { const sum = x.reduce((a, b) => a + b, 0); if (sum !== nParts[k] || x.some(v => !(v >= 1))) fail(word + ': form ' + 'ABCDE'[k] + ' sections are worth ' + x.join(' + ') + ' for ' + nParts[k] + ' parts'); });
       mk.headPts.forEach((x, k) => { if (+x !== nParts[k]) fail(word + ': form ' + 'ABCDE'[k] + ' is headed ' + x + ' points for ' + nParts[k] + ' parts'); });
-      if (mk.oneDay) mk.period.forEach((x, k) => { if (x) fail(word + ': form ' + 'ABCDE'[k] + ' of a one-period test (ruling 51) prints a line about its length'); });
+      /* no directions on a test — not the scoring line, not its length (Croix, 30 Nov 2026: "Can you remove all of this text from the tests");
+         a unit that gives them itself (its notesPrint) takes them out of its unit.js */
+      mk.period.forEach((x, k) => { if (x) fail(word + ': form ' + 'ABCDE'[k] + ' still prints directions ("' + x + '…"): none since 30 Nov 2026 — the kit prints none, so they are the unit\'s own (notesPrint)'); });
       mk.lines.forEach((ls, k) => { ls.forEach((x, i) => { if (ls.indexOf(x) !== i || mk.ft[k].indexOf(x) >= 0) fail(word + ': form ' + 'ABCDE'[k] + ' prints "' + x.slice(0, 60) + '…" twice'); }); });
       mk.formIds.forEach((ids, k) => { const n = mk.stems[k].length, want = Array.from({ length: n }, (_, j) => 'U' + (/u(\d+)$/.exec(U.id) || [])[1] + '·' + (j + 1)); if (JSON.stringify(ids) !== JSON.stringify(want)) fail(word + ': form ' + 'ABCDE'[k] + ' prints the IDs ' + ids.slice(0, 3).join(' ') + '…'); if (!mk.keyIds[k].length || mk.keyIds[k].some(x => want.indexOf(x) < 0)) fail(word + ': key ' + 'ABCDE'[k] + ' has the IDs ' + mk.keyIds[k].slice(0, 3).join(' ')); });
       mk.tracker.forEach((t, k) => { if (!t || t.total !== nParts[k]) fail(word + ': key ' + 'ABCDE'[k] + ' has ' + (t ? 'a score tracker totalling ' + t.total : 'no score tracker') + ' for ' + nParts[k] + ' parts'); });
@@ -753,14 +755,26 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
       const since = await p.$eval('#result .since', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
       if (!/^Last time: 1 \/ \d+$/.test(since)) fail('end panel: "' + since + '", not "Last time: 1 / N"');
       if (await p.$('#result .confetti, #result canvas')) fail('the end panel celebrates'); }
-    /* the way back: on /<course>/practice/unit-N/ only, to ../../unit-N/ with N the unit's own */
+    /* the way back: on /<course>/practice/unit-N/ to ../../unit-N/, and on the teacher copy's /teacher/<course>/unit-N/practice/ to ../
+       (30 Nov 2026; Croix: "there's no back button or way out of the test when done") — N the unit's own, and through to the end panel */
     const N = (/u(\d+)$/.exec(U.id) || [])[1];
     if (N) { const sub = path.join(dir, 'm7', 'practice', 'unit-' + N); fs.mkdirSync(sub, { recursive: true }); fs.copyFileSync(path.join(dir, 'preview.html'), path.join(sub, 'index.html'));
       try { await p.goto(url.replace(/preview\.html$/, 'm7/practice/unit-' + N + '/')); await p.waitForTimeout(200);
         const bk = await p.evaluate(() => { const a = document.getElementById('back'); return { shown: !a.hidden && !!a.offsetParent, href: a.getAttribute('href'), text: a.textContent.trim(), h: Math.round(a.getBoundingClientRect().height),
           left: Math.round(a.getBoundingClientRect().left), first: document.querySelector('.watch .in').firstElementChild === a }; });
         if (!bk.shown || bk.href !== '../../unit-' + N + '/' || bk.text !== 'Unit ' + N || !bk.first || bk.h < 44) fail('the way back on the site: ' + JSON.stringify(bk));
-      } finally { fs.rmSync(path.join(dir, 'm7'), { recursive: true, force: true }); } }
+      } finally { fs.rmSync(path.join(dir, 'm7'), { recursive: true, force: true }); }
+      const tsub = path.join(dir, 'teacher', 'm7', 'unit-' + N, 'practice'); fs.mkdirSync(tsub, { recursive: true }); fs.copyFileSync(path.join(dir, 'preview.html'), path.join(tsub, 'index.html'));
+      try { await p.goto(url.replace(/preview\.html$/, 'teacher/m7/unit-' + N + '/practice/')); await p.waitForTimeout(200);
+        const look = () => p.evaluate(() => { const a = document.getElementById('back'); return { shown: !a.hidden && !!a.offsetParent, href: a.getAttribute('href'), to: a.pathname, text: a.textContent.trim(), h: Math.round(a.getBoundingClientRect().height) }; });
+        let bk = await look();
+        if (!bk.shown || bk.href !== '../' || !/\/teacher\/m7\/unit-\d+\/$/.test(bk.to) || bk.text !== 'Unit ' + N || bk.h < 44) fail('the way back at the teacher copy\'s address: ' + JSON.stringify(bk));
+        if (!(await p.isVisible('#result'))) {      /* the set may be finished already (this part's end panel, above): the same storage */
+          if (await p.isVisible('#pgStart')) await p.click('#pgStart'); await p.waitForTimeout(100); await p.click('#bFinish'); await p.waitForTimeout(100);
+          if (await p.isVisible('#confirm button')) await p.click('#confirm button'); await p.waitForTimeout(250); }
+        bk = await look(); const done = await p.isVisible('#result');
+        if (!done || !bk.shown) fail('the way back with a set finished at the teacher copy\'s address: ' + JSON.stringify({ done, bk }));
+      } finally { fs.rmSync(path.join(dir, 'teacher', 'm7'), { recursive: true, force: true }); try { fs.rmdirSync(path.join(dir, 'teacher')); } catch (e) {} } }
     console.log('F. the site\'s family checked'); }
   /* H. phone math hygiene (7 Nov 2026, item 7): the keypad only on a touch screen (pointer: coarse), 44 px keys, inserting at the
      caret, the fraction template, never over the box or its Check row, the box not moved when it opens; "Larger text" in the ⋯

@@ -1582,11 +1582,10 @@ function pqTest(d, qn, name){
 function testFormHtml(label, form){
   var T = window.TEACHER_TEST || {}, h = [], qn = 0, total = ITEMS.length;
   /* ruling 54 (25 Oct 2026): the title says what it is ("A7 Unit 6 Test", "… Make-up Test"); the line under it, the unit's
-     name, the form and the points — and "two class periods" for a two-period test; a one-period test says nothing about
-     its length (Croix, 25 Oct 2026: "I don't need that text at all") — as the paper's head and teacher.js's */
-  var when = T.two_day ? 'two class periods' : '';
+     name, the form and the points — and nothing about its length (Croix, 30 Nov 2026, of "two class periods" and the
+     directions circled on M7 Unit 10's Form B: "Can you remove all of this text from the tests") — as teacher.js's head */
   h.push('<div class="phead"><div class="pt1 ptest"><span class="bt">' + esc(U.title).replace(/\s*Practice Test\b/i, label === 'Test' ? ' Test' : ' ' + label + ' Test') + '</span></div>' +
-    '<div class="pt2"><span class="bt">' + [plainText(U.h1 || ''), 'Form ' + form, total + ' points', when].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
+    '<div class="pt2"><span class="bt">' + [plainText(U.h1 || ''), 'Form ' + form, total + ' points'].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
     '<div class="pname"><span class="bt">Name:</span><span class="pline"></span><span class="bt">Date:</span><span class="pline short"></span><span class="bt">Period:</span><span class="pline short"></span></div></div>');
   /* each of the paper's lines once: the teacher copy's ("Show your work…", the π line), then the unit's print notes; a unit
      that prints the scoring lines itself (M7 Unit 10's notesPrint) does not get them twice, and the follow-through line
@@ -1740,9 +1739,12 @@ function setTheme(t, keep){
    claude.ai artifact or a Google Sites download there is no unit page to go back to, so it stays hidden. N is the unit's
    (Unit.id, "m7u9"), never read from the address. */
 (function(){
-  var a = $('back'), n = /u(\d+)$/.exec(U.id || ''), onSite = /^\/(m7|a7)\/practice\/unit-\d+\/(index\.html)?$/.test(location.pathname || '');
-  if (!a || !n || !onSite) return;
-  a.href = '../../unit-' + n[1] + '/'; $('backl').textContent = 'Unit ' + n[1]; a.setAttribute('aria-label', 'Back to Unit ' + n[1]); a.hidden = false;
+  /* the teacher copy too (30 Nov 2026; Croix, of M7 Unit 10's teacher copy with a set finished: "there's no back button or way out of
+     the test when done"): there it is /teacher/<course>/unit-N/practice/, and its unit's page is one up, /teacher/<course>/unit-N/ */
+  var a = $('back'), n = /u(\d+)$/.exec(U.id || ''), at = location.pathname || '', onSite = /^\/(m7|a7)\/practice\/unit-\d+\/(index\.html)?$/.test(at),
+    onTeacher = /^\/teacher\/(m7|a7)\/unit-\d+\/practice\/(index\.html)?$/.test(at);
+  if (!a || !n || !(onSite || onTeacher)) return;
+  a.href = onTeacher ? '../' : '../../unit-' + n[1] + '/'; $('backl').textContent = 'Unit ' + n[1]; a.setAttribute('aria-label', 'Back to Unit ' + n[1]); a.hidden = false;
 })();
 
 /* the page's words, from the unit */

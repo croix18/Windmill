@@ -93,7 +93,7 @@ function fixedSecs(f, spec, editor){
 function total(f, spec){ return fixedSecs(f, spec, false).reduce(function(t, s){ return t + s.points; }, 0); }
 function formWord(f){ return f === 'test' ? '' : 'Form ' + f; }
 function head(f, key, spec){
-  var sub = [formWord(f), total(f, spec) + ' points', key ? 'ANSWER KEY' : T.two_day ? 'two class periods' : ''].filter(Boolean).join(' · ');   /* ruling 51: an empty two_day is a one-period test, which says nothing about its length (Croix, 25 Oct 2026: "I don't need that text at all") */
+  var sub = [formWord(f), total(f, spec) + ' points', key ? 'ANSWER KEY' : ''].filter(Boolean).join(' · ');   /* no test says anything about its length (Croix, 30 Nov 2026, of "two class periods" and the directions under the name line: "Can you remove all of this text from the tests"; a one-period test since 25 Oct 2026) */
   return '<div class="phead"><div class="pt1 ptest">' + esc(T.course + ' Unit ' + T.unit + ' Test') + '</div><div class="pt2">' + esc(T.title) + ' · ' + esc(sub) + '</div>' +
     (key ? '' : '<div class="pname">Name:<span class="pline"></span>Date:<span class="pline short"></span>Period:<span class="pline short"></span></div>') + '</div>';   /* the paper's Name, Date and Period (ruling 54) */
 }
@@ -112,7 +112,7 @@ function qHtml(it, qn, k){
 /* the test; in the editor (editor true) a question left off keeps an empty place, .pqout, for its row */
 function testHtml(f, spec, editor){
   var h = [head(f, false, spec)], qn = 0;
-  h.push('<p class="pnotes">' + (T.notes || []).map(function(n){ return '<span class="pinote">' + esc(n) + '</span>'; }).join('') + (T.two_day ? '<span class="pinote">' + esc(T.two_day) + '</span>' : '') + '</p>');   /* the directions (Croix, 14 Nov 2026): "Show your work…" first, then the two-period paragraph */
+  if ((T.notes || []).length) h.push('<p class="pnotes">' + T.notes.map(function(n){ return '<span class="pinote">' + esc(n) + '</span>'; }).join('') + '</p>');   /* 30 Nov 2026: no directions — only a line of mathematics the unit's test needs (the π line), where there is one */
   fixedSecs(f, spec, editor).forEach(function(sec){
     h.push('<div class="pkeep"><h2 class="psec" data-si="' + sec.si + '">' + esc(sec.title) + (sec.points ? '<span class="ppts">' + sec.points + ' points</span>' : '') + '</h2>');   /* ruling 54: named, never numbered */
     sec.items.forEach(function(d, i){ if (d.out) h.push('<div class="pq pqout" data-k="' + d.k + '"></div>'); else { qn++; h.push(qHtml(d.it, qn, d.k)); } if (!i) h.push('</div>'); });   /* the section's name stays with its first question (.pkeep, 14 Nov 2026) */

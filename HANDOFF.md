@@ -4,6 +4,24 @@ Project memory. Read `README.md` for what is here; this file is why, what is dec
 assumed, and what is next. Owner: Croix Shaffer, 7th-grade math, Windy Hill Middle School, Lake
 County FL. Built in Claude sessions; a new session starts from this file, not from memory.
 
+## 30 November, 5:14 pm — no directions on a printed test; the teacher copy's way back (session_01W9n2WzPCA5r5G1ehJbBeHz)
+
+Croix, from his desk with M7 Unit 10's Form B on the screen, the head's "· two class periods" and the paragraph under the name
+line circled: *"Can you remove all of this text from the tests."* Then, with a set finished on the teacher copy: *"Also there's
+no back button or way out of the test when done."* Both are the practice kit's (its README, the two entries of 30 Nov 2026).
+
+- **Live** (mrshaffer-site `d048521`, then `1656ac8`; Cloudflare's build of the first failed for a reason not readable from
+  the session, the second — which holds both — succeeded at 5:39 pm): all thirteen teacher copies print their tests with no
+  directions and no "two class periods" (each printed and read: Print test, Test + key, Tests A and B), and show "‹ Unit N"
+  to the unit's teacher page. M7 Unit 4 keeps "Use 3.14 for π unless the question says otherwise."
+- **By hand, on the built pages** — as the morning's keys were. The courses' sources still carry the lines: every M7 unit's
+  `unit.js` with `PRINT`/`TWO_DAY` (5, 7, 8, 9, 10, 13) and A7 Unit 5's, and every `teacher/test.js` until it is regenerated
+  on this kit. **A unit rebuilt on this kit fails `check/page.js` until those lines are out of its `unit.js`** — that is the
+  intent. The site's FT checks refuse a page that brings them back.
+- **Not done:** the unit packages' own test PDFs (A7 Units 4, 5; M7 Units 3, 4, 9: `Assessment/Form A`, `Form B`) are made
+  by the courses' build kit (`kit/lib/unitbuild.py`), and still print their directions. Croix prints from the teacher copy.
+  The test taken on the site (`exam/`) was left alone the evening before M7's Unit 10 test.
+
 ## 30 November, 10:41 am — ≤ and ≥ on the class's laptops (session_01W9n2WzPCA5r5G1ehJbBeHz)
 
 Croix, from class on M7's Unit 10 review day: *"There is no inequalities symbols on the ch10 practice tests."* The practice

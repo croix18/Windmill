@@ -42,8 +42,11 @@ else Object.keys(T.forms).forEach(f => {
   let qn = 0; T.forms[f].forEach(s => s.items.forEach(it => { qn++; if (it.choices) { const m = new RegExp('<td class="pk">' + qn + '</td><td class="kv">([\\s\\S]*?)</td>').exec(key); const letters = m ? [...m[1].matchAll(/<b>([A-H])\.<\/b>/g)].map(x => x[1]) : [];
     if (letters.join('') !== it.correct.map(c => 'ABCDEFGH'[c]).join('')) fail(W + 'key row ' + qn + ' letters ' + letters.join('') + ' but correct is ' + it.correct); } }));
   if (!/Name:/.test(test) || !/Date:/.test(test)) fail(W + 'no name/date line');
-  if (T.two_day && !test.includes(T.two_day)) fail(W + 'the two-period line is missing');
-  if (!T.two_day && /class periods?|Stop when the period ends/.test(test)) fail(W + 'a one-period test (ruling 51) prints a line about its length (Croix, 25 Oct 2026: none at all)');
+  /* no directions on a test (Croix, 30 Nov 2026, of the scoring line, the two-period paragraph and the head's "two class periods": "Can you
+     remove all of this text from the tests"); the generator gives none (T.two_day empty, T.notes the π line alone) */
+  { const m = /Show your work|worth 1 point|One point for each|class periods?|Stop (?:working )?when|continue (?:from )?where you/i.exec(test.replace(/<[^>]+>/g, ' ')); if (m) fail(W + 'the printed test still carries directions ("' + m[0] + '…"): none since 30 Nov 2026'); }
+  if (T.two_day) fail(W + 'test.js still has the two-period paragraph (two_day): regenerate it on this kit');
+  (T.notes || []).forEach(n => { if (/Show your work|worth 1 point|One point for each|class periods?|Stop (?:working )?when|continue (?:from )?where you/i.test(n)) fail(W + 'test.js still has the scoring line in its notes: regenerate it on this kit'); });
   if (/class="pans"|Answer:/.test(test)) fail(W + 'the printed test has an answer line (house rule 2: work space, no answer line)');
   if (test.includes('TRANSFER')) fail(W + 'the transfer flag leaked onto the student paper');
   const nTr = T.forms[f].reduce((a, s) => a + s.items.filter(it => it.transfer).length, 0);

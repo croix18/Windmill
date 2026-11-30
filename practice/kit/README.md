@@ -1940,3 +1940,37 @@ back to the start screen.
   in by hand, on kit b67e97a, so the class had the keys within the hour (mrshaffer-site `09c3291`; its `tools/test_site.mjs`
   fails a page with ≤ ≥ keys that lacks the rule). **A course that vendors this kit rebuilds its units with inequalities** —
   M7 Unit 10 first — and every other unit gets the rule at its next build, with nothing to show for it.
+
+## 30 Nov 2026 — no directions on a printed test (`teacher_gen.py`, `teacher.js`, `ui.js`; checks `teacher_check.js`, `page.js`)
+
+Croix, 5:14 pm, of M7 Unit 10's Form B, with the head's "· two class periods" and the paragraph under the name line circled
+("Show your work for problems that require calculations. Each numbered question or lettered part is worth 1 point." and "You
+will have two class periods to complete this test. Stop working when the first class period ends. You will continue where you
+left off during the next class period."): *"Can you remove all of this text from the tests."* This takes back the directions
+of 14 Nov 2026 and ruling 54's "two class periods"; a one-period test has said nothing about its length since 25 Oct 2026.
+
+- **The kit prints none.** `teacher_gen.py` writes `notes` as the unit's π line alone, where it has one (mathematics the
+  student needs: M7 Unit 4's "Use 3.14 for π unless the question says otherwise."), and otherwise `[]`; `two_day` is always
+  empty, and how many periods the test runs is `periods` (a number, printed nowhere). `teacher.js`'s head and `ui.js`'s
+  `testFormHtml` say the unit's name, the form and the points; the directions paragraph is drawn only when there is a note.
+- **The unit's own lines go too.** A unit that gives the scoring line or a two-period line itself (`unit.js`: `PRINT`,
+  `TWO_DAY`, a `notesPrint` that adds one for the teacher copy) takes them out — `PRINT = []`, `notesPrint` returning it — and
+  so its printed practice sheet loses them as well. A unit's note that is mathematics (a rounding rule, how to write an
+  answer on paper) is the unit's to keep.
+- **Checks.** `teacher_check.js`: the fixed paper carries none of the lines, `two_day` is empty and `notes` has no scoring
+  line. `page.js` (the make-ups and the bar's random-set forms): no form prints them, whichever file they came from — so a
+  unit still carrying them fails its build on this kit until its `unit.js` is cleaned.
+
+## 30 Nov 2026 — the teacher copy's way back (`ui.js`; check `page.js` part F)
+
+Croix, 5:17 pm, with a set finished on M7 Unit 10's teacher copy: *"there's no back button or way out of the test when done."*
+The bar's "‹ Unit N" (7 Nov 2026) showed at the student page's address only. At `/teacher/<course>/unit-N/practice/` it shows
+too and goes one up (`../`), to the unit's teacher page; from the start screen through to the end panel. Anywhere else — a
+download, an artifact — it stays hidden, as before. Part F serves the page at the teacher copy's address, reads the link, and
+finishes a set to see it still there.
+
+**On the site the same evening** (mrshaffer-site `d048521`, `1656ac8`): both changes put by hand into the built pages — the
+thirteen teacher copies (the lines out of `notes`, `two_day`, `PRINT`, `TWO_DAY`; the back link's rule) and the practice pages
+(`PRINT`, `TWO_DAY`) — on the kits they were built on. The site's `tools/test_site.mjs` (FT) fails a page without them. The
+course repositories' `unit.js` and `teacher/test.js` files are as they were; the unit packages' own test PDFs (`Assessment/
+Form A`, `Form B`, older units) are the build kit's, not this kit's, and still carry their directions.
