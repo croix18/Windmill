@@ -605,7 +605,7 @@ button:not(.go):not([aria-pressed=true]):not([aria-expanded=true]):hover{backgro
 svg.nlg{display:block;width:100%;height:auto;overflow:visible;color:var(--pen)}
 svg.nlg .nax{stroke:currentColor;stroke-width:1.6;fill:none} svg.nlg .nah{fill:currentColor}
 svg.nlg .ntk{stroke:currentColor;stroke-width:1.4} svg.nlg .ntk2{stroke:var(--mut);stroke-width:1.1}
-svg.nlg .nlb{font:500 13px var(--ui);fill:currentColor;text-anchor:middle}
+svg.nlg .nlb{font:500 13.5px var(--ui);fill:currentColor;text-anchor:middle}   /* 12.3 px in the 292 px a 360 px phone gives the line (it was 13: 11.9 px; K3, 29 Nov 2026) */
 svg.nlg .nray{stroke:currentColor;stroke-width:4.5;stroke-linecap:butt} svg.nlg .nrh{fill:currentColor}
 svg.nlg .ncl{fill:currentColor;stroke:currentColor;stroke-width:2}
 svg.nlg .nop{fill:var(--paper);stroke:currentColor;stroke-width:2}
@@ -656,7 +656,7 @@ svg.cgg .cgb{font:500 14.5px var(--ui);fill:currentColor;text-anchor:middle}
 svg.cgg .cgz{stroke:currentColor;stroke-width:2.2;stroke-linecap:round} svg.cgg .cgl{stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 svg.cgg .cgc0{fill:currentColor}
 svg.cgg .cgn{font:600 15px var(--ui);fill:currentColor} svg.cgg .cgd{font:500 13.5px var(--ui);fill:currentColor}
-svg.cgg .cgld{stroke:currentColor;stroke-width:1.2}
+svg.cgg .cgld{stroke:currentColor;stroke-width:1.2;fill:none;stroke-linejoin:round}
 svg.cgg .cgsel{fill:var(--live);stroke:var(--hot);stroke-width:2.5;stroke-linejoin:round}
 svg.cgg .cggh0{stroke:var(--ink);stroke-width:6;stroke-linecap:round} svg.cgg .cggh{stroke:var(--hot);stroke-width:3.4;stroke-linecap:round}
 svg.cgg .cgcur{display:none} svg.cgg .cgcur line{stroke:var(--focus);stroke-width:1.5;stroke-dasharray:4 3} svg.cgg .cgcur circle{fill:none;stroke:var(--focus);stroke-width:2}
@@ -689,9 +689,9 @@ svg.cgg.cg-small{width:min(100%,14rem)}
 .key:has(.cgkey) .kv{flex:1 1 100%;min-width:0} .key .kv .cgkey,.wfin .cgkey{display:block;width:min(100%,22rem)}
 @media (max-width:480px){ .cgp .cgw,.cgp>.ckrow,.cgtk{margin-left:0} }
 .cgp.solo .nlsolo{margin-top:6px} .cgp.solo .nlsolo .st{font-weight:600}
-/* paper: the circle alone, 60 mm across (the drawing is 400 wide, the circle 208 of it); the key and the four graphs in ink */
-.pcg{margin:4px 0 8px var(--i2)} .pcg svg.cgg{width:115mm;max-width:100%;color:#000}
-.pcgc{display:block;max-width:2.9in} .pcgc svg.cgg{color:#000} .pchoices.pcg4 .pch{break-inside:avoid}
+/* paper: the circle alone, 60 mm across (the drawing is 300 wide, the circle 192 of it); the key and the four graphs in ink */
+.pcg{margin:4px 0 8px var(--i2)} .pcg svg.cgg{width:94mm;max-width:100%;color:#000}   /* the circle 60 mm across: 192 of the drawing's 300 (cgraph.js, 29 Nov 2026) */
+.pcgc{display:block;max-width:100%} .pcgc svg.cgg{color:#000} .pchoices.pcg4 .pch{break-inside:avoid} .pchoices.pmc.pcg4{max-width:none;margin-left:0}   /* each 70.7 mm wide, its numbers 9 pt, at most 58 mm tall (cgraph.js CHOICE_MM, FIT; K3, 29 Nov 2026) */
 #printview svg.cgg{color:#000} #printview .cgkw{color:#333}
 .ptab .kv .cgkey{width:2.9in}
 @media print{ .cgctl,.cgtk,.cgrd,.cghow,.cgw .nsay{display:none!important} svg.cgg{color:#000} .cgc{outline:none!important} }

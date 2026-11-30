@@ -1528,7 +1528,7 @@ function mcOf(p){
       tag = 'nline:' + NL.keyText(g);
     } else if (p.kind === 'cgraph'){                         /* a circle graph to draw: four graphs — the key, the unit's named mistakes, else the kit's */
       var gs = CG.choices(p, U.choices(p) || []); if (!gs) return null;
-      all = gs.map(function(x){ return '<span class="pcgc">' + CG.svg(p, x, {mode: 'key', degs: false}) + '</span>'; });
+      all = gs.map(function(x){ return '<span class="pcgc" style="width:' + CG.CHOICE_MM + 'mm">' + CG.svg(p, x, {mode: 'key', degs: false, fit: true}) + '</span>'; });   /* numbers at 9 pt, each at most 58 mm tall (cgraph.js FIT; K3, 29 Nov 2026) */
       tag = CG.keyText(CG.graphOf(p));
     } else if (p.kind === 'lgraph'){                         /* a line to graph (27 Nov 2026): four graphs — the key, the unit's named mistakes, else the kit's — each a line alone */
       var ls = LG.choices(p, U.choices(p) || []); if (!ls) return null;

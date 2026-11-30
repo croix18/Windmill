@@ -1918,3 +1918,29 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
     - The published Unit 10 (`40ff5ce`): 717 lines.
     - S's Unit 7: none of 282,286.
   - **Locks:** unchanged throughout.
+
+## 29 Nov 2026 — figure text on M7's published units, K3 (`cgraph.js`, `kit.css`, `ui.js`; checks `figtext_page.js`, `cgraph_page.js`)
+- **The circle graph's text over its floors on a phone.** The drawing was 400 units wide, and on a 360 px phone the widget is 292 px
+  wide, so its degree numbers drew at 10.6 px and the names a student places at 11 px (M7 Unit 7's Q4(b)). It is 300 units wide
+  now: numbers (14.5 units) 14.1 px and names (15 units) 14.6 px at 292 px, every screen alike, never scaled under the floors. The
+  circle is 192 of the 300 (187 px across on that phone; 152 before). A name that does not fit in its sector goes outside the ring
+  of numbers: the nearest clear place along the sector's middle or turned toward the top or the bottom (the sides are too narrow
+  at this size), its leader from the sector's arc, between the numbers where it can, never across the circle (an elbow out past
+  the numbers when a straight one would cross it). Names' widths are Lexend's as measured (`tw`; 0.58 an em put "Lemonade" past
+  the edge). A key or a blank circle is cut to what it draws, top and bottom; the student's circle keeps its whole height.
+  - Over M7 Unit 7's 300 sets, the key and the built circle at 292 px: no two words touching (27 before), none across the rim,
+    102 leaders over a number (222 before), the smallest number 14.1 px and name 14.6 px.
+- **The number line's numbers** are 13.5 units (13): 12.3 px at 292 px (11.9, M7 Unit 10's Q3 and Q4). No two neighbors closer
+  than 2 units on M7 Unit 10's 600 lines.
+- **The all-multiple-choice paper's four circle graphs** (as the grid's K5): drawn with `{fit: true}` — a circle of 80 in a drawing
+  320 by 262 at most, so each is 70.7 mm wide (`CHOICE_MM`), its numbers 9 pt, at most 58 mm tall (`CHOICE_H`); two to a row. They
+  were 73.7 mm wide, 62.6 mm tall, the numbers 7.6 pt. The worksheet's blank circle stays 60 mm across (94 mm of drawing).
+- **Checks.** Part Z also draws each circle graph to build as finished, its names on it, and measures them. Part V holds the
+  paper's four graphs to 58 mm, 9 pt, two rows, none past the page and no words touching.
+- **Proved** (29 Nov 2026): the fixture (run.py student and teacher, pack, the exam server, `build_exam.py`, exam_show) passes. In
+  scratch copies of M7 Units 7 and 10 (FM's worktree, the kit vendored there): part Z no longer fails on the kit's figures — Unit 7's
+  Q4(b) numbers 14.1 px and names 14.6 px (10.6 and 10.9 with `afbd505`); Unit 10's Q3 and Q4 numbers 12.3 px (11.9) at 360 × 900
+  and 360 × 640. What still fails is the units' own figures (Unit 7's Q1 and Q2 labels, 10.1 px; Unit 10's Q2 numbers, 11.4 px).
+  Part V passes on Unit 7's student page and teacher copy (the four graphs 48–53 mm tall, 9.1 pt); with `fit` taken out of
+  `ui.js` it fails (61–71 mm). On the short windows the circle is 493 px tall at 1366 × 650 and 321 px at 360 × 640: built by keys
+  ✓ on the first try, and by touch a tap draws, names and erases.

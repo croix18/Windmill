@@ -183,7 +183,7 @@ module.exports = async function partV(b, rawContext, url, U, dir, fail) {
         instr: Array.from(pv.querySelectorAll('.ppart')).filter(pp => pp.querySelector('.pcg')).map(pp => pp.querySelector('.line .st').textContent.trim()),
         key: Array.from(pv.querySelectorAll('.pkey .cgkey')).map(k => ({ lines: k.querySelectorAll('svg .cgl').length, words: (k.querySelector('.cgkw') || {}).textContent || '' })) }; });
     if (pr.n !== 1 || pr.drawn || pr.zero !== 1) F('the worksheet prints ' + pr.n + ' circles, ' + pr.drawn + ' marks drawn on them, ' + pr.zero + ' 0° lines');
-    const dia = pr.w * 208 / 400 / 96 * 25.4; if (Math.abs(dia - 60) > 6) F('the printed circle is ' + dia.toFixed(1) + ' mm across, not about 60');
+    const dia = pr.w * 2 * CG.R / CG.W / 96 * 25.4; if (Math.abs(dia - 60) > 6) F('the printed circle is ' + dia.toFixed(1) + ' mm across, not about 60');
     if (pr.ctl || pr.sheet.some(d => d !== 'none')) F('the controls print: ' + JSON.stringify(pr.sheet));
     if (pr.ink.replace(/\s/g, '') !== 'rgb(0,0,0)') F('the printed circle is ' + pr.ink + ', not black ink');
     if (JSON.stringify(pr.instr) !== '["Draw and label the circle graph."]') F('the printed line is ' + JSON.stringify(pr.instr));
@@ -204,11 +204,21 @@ module.exports = async function partV(b, rawContext, url, U, dir, fail) {
       await more(p); await p.click('#bPrint'); await p.click('[data-print="mc"]'); await p.click('[data-print="mc1"]'); await p.waitForTimeout(150); await p.emulateMedia({ media: 'print' });
       const mc = await p.evaluate(() => { const pp = Array.from(document.querySelectorAll('#printview .pform:not(.pkeyform) .ppart')).find(x => x.querySelector('.pcgc'));
         return pp ? { line: (pp.querySelector('.line .st') || {}).textContent.trim(), alts: Array.from(pp.querySelectorAll('.pcgc svg.cgg')).map(s => s.getAttribute('aria-label')), blank: pp.querySelectorAll('.pcg').length,
-          lines: Array.from(pp.querySelectorAll('.pcgc svg.cgg')).map(s => s.querySelectorAll('.cgl').length) } : null; });
+          lines: Array.from(pp.querySelectorAll('.pcgc svg.cgg')).map(s => s.querySelectorAll('.cgl').length),
+          /* the cap (29 Nov 2026, K3, as part Y's for the grid): each graph at most 58 mm tall, its numbers 9 pt, two to a row, none past the
+             page, no two of its words touching */
+          mm: Array.from(pp.querySelectorAll('.pcgc svg.cgg')).map(s => Math.round(s.getBoundingClientRect().height * 25.4 / 96 * 10) / 10),
+          pt: Array.from(pp.querySelectorAll('.pcgc svg.cgg')).map(s => { const t = s.querySelector('.cgb'); return Math.round(parseFloat(getComputedStyle(t).fontSize) * s.getBoundingClientRect().width / s.viewBox.baseVal.width * 0.75 * 10) / 10; }),
+          past: Array.from(pp.querySelectorAll('.pcgc svg.cgg')).filter(s => s.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length,
+          rows: new Set(Array.from(pp.querySelectorAll('.pcgc svg.cgg')).map(s => Math.round((s.closest('.pch') || s).getBoundingClientRect().top))).size,   /* a choice's top: a graph cut to what it draws is centered in its row */
+          touch: Array.from(pp.querySelectorAll('.pcgc svg.cgg')).map(s => { const r = Array.from(s.querySelectorAll('text')).map(t => t.getBoundingClientRect()); let n = 0;
+            for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (r[i].left < r[j].right - 0.5 && r[j].left < r[i].right - 0.5 && r[i].top < r[j].bottom - 0.5 && r[j].top < r[i].bottom - 0.5) n++; return n; }) } : null; });
       if (!mc) F('the all-multiple-choice paper has no four graphs');
       else { if (mc.alts.length !== 4 || new Set(mc.alts).size !== 4) F('the all-multiple-choice paper\'s graphs: ' + JSON.stringify(mc.alts));
         { const want = U.view.mcLine ? U.view.mcLine(T.x) : 'Which graph shows the data?'; if (mc.line !== want) F('the all-multiple-choice line is "' + mc.line + '", not "' + want + '"'); }
         if (mc.blank) F('the all-multiple-choice paper still prints the blank circle');
+        if (mc.mm.some(h => h > 58.05) || mc.pt.some(z => z < 8.95) || mc.past || mc.rows !== 2 || mc.touch.some(n => n)) F('the all-multiple-choice paper\'s four graphs: ' + mc.mm.join(', ') + ' mm tall (at most 58), numbers ' + mc.pt.join(', ') + ' pt (9), ' + mc.rows + ' rows (2), ' + mc.past + ' past the page, words touching ' + mc.touch.join(', '));
+        else console.log('V. the all-multiple-choice paper\'s four graphs: ' + mc.mm.join(', ') + ' mm tall, numbers ' + mc.pt.join(', ') + ' pt, two rows');
         if (SHOTS) { const e = await p.$('#printview .pform:not(.pkeyform) .ppart:has(.pcgc)'); if (e) await e.screenshot({ path: path.join(SHOTS, 'print-four-graphs.png') }); } }
       await p.emulateMedia({ media: 'screen' }); await p.click('#pvClose');
     }

@@ -23,6 +23,14 @@ const MEASURE = () => { const out = [], NUM = /\b(tick|lgn|nlb|cgb)\b/, BARE = /
       const cls = t.getAttribute('class') || '', number = NUM.test(cls) || !!t.closest('.tick') || !cls && BARE.test(s);
       out.push({ q: q.getAttribute('data-q') || String(qi + 1), kind: number ? 'number' : 'label', px: parseFloat(cs.fontSize) * k, s: s.slice(0, 24), cls }); }); }));
   return out; };
+/* in the page: every circle graph to build drawn as a student finishes it, its names on it (29 Nov 2026, K3: a fresh circle has numbers
+   only, so the names a student places were never measured — 11 px at 360 in a 400-wide drawing); the page is reloaded after */
+const BUILD = () => { const m = /set-(\d+)/.exec(location.hash), map = {}; if (!m || !window.Kit || !Kit.CG || !window.Unit) return 0; let qn = 0;
+  Unit.generate(+m[1]).sections.forEach(sec => sec.items.forEach(it => { qn++;
+    (it.type === 'parts' ? it.parts.map(p => [qn + p.label, p]) : it.type === 'solo' ? [[String(qn), it.part]] : []).forEach(([id, p]) => { if (p && p.kind === 'cgraph') map[id] = p; }); }));
+  let n = 0; Object.keys(map).forEach(id => { const c = document.getElementById('cgc' + id), sv = c && c.querySelector('svg'); if (!sv) return;
+    const t = document.createElement('div'); t.innerHTML = Kit.CG.svg(map[id], Kit.CG.graphOf(map[id]), { mode: 'live' }); sv.replaceWith(t.querySelector('svg')); n++; });
+  return n; };
 module.exports = async function partZ(b, url, U, dir, fail) {
   /* a teacher copy draws its unit's questions, and the teacher's key under each (a key's grid narrower than the question's): the
      figures a student reads are measured on the student page */
@@ -34,6 +42,7 @@ module.exports = async function partZ(b, url, U, dir, fail) {
       await p.goto('about:blank'); await p.goto(url + '#set-' + s); await p.waitForTimeout(120);
       await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       const r = await p.evaluate(MEASURE); if (r.length) figs++;
+      if (await p.evaluate(BUILD)) (await p.evaluate(MEASURE)).filter(z => z.kind === 'label').forEach(z => r.push(Object.assign(z, { s: z.s + ' (named)' })));
       r.forEach(z => { texts++; const key = at + '|' + z.q + '|' + z.kind;
         if (!worst[key] || z.px < worst[key].px) worst[key] = Object.assign({ W: at, set: s }, z);
         if (!least[z.kind] || z.px < least[z.kind].px) least[z.kind] = Object.assign({ W: at, set: s }, z); });
