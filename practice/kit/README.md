@@ -183,7 +183,8 @@ worksheet, the keys, the test forms and the real paper.
 - **Mathematics never widens the page:** a worked line, a Start line, a key and a long choice scroll sideways inside
   themselves (`overflow-x: auto`), and the choices' grid cannot grow past the sheet. KaTeX stays inlined.
 - **Worked steps one per line,** a thin rule between them (rung 3).
-- **The keypad only on a touch screen** (`pointer: coarse`; a mouse and keyboard get none): the unit's keys for the box's
+- **The keypad only on a touch screen** (`pointer: coarse`; a mouse and keyboard get none — but for ≤ and ≥, which no keyboard
+  has: since 30 Nov 2026 a box whose keys hold either shows < ≤ ≥ > with a mouse too, below): the unit's keys for the box's
   kind, and beside a fraction bar the **fraction template**, which writes `()/()` with the caret in the top (the page reads
   `(3)/(4)` as `3/4` before the coach sees it, and `(4)/(7)^8` as `(4/7)^8`). Keys are 44 px, insert at the caret, are not
   tab stops, and sit above the box in the page's flow, so they never cover it or its Check row. A unit with no `keypad` at
@@ -955,7 +956,8 @@ marks right, results match, only the printout on paper, Close restores the page,
 
 ## Small kit additions from the A7 Unit 4 review (16 Oct 2026)
 - **Keypad by kind:** a keypad entry may carry `kinds: ['sci', 'num', …]`; a box shows only the keys for its part's kind, and
-  no keypad at all when none apply (a "how many significant digits" box gets none). Since 7 Nov 2026 only on a touch screen.
+  no keypad at all when none apply (a "how many significant digits" box gets none). Since 7 Nov 2026 only on a touch screen
+  (and, since 30 Nov 2026, the inequality signs with a mouse where the box has ≤ or ≥).
 - **Hint number boxes** are plain text boxes: a phone's decimal pad has no minus and no slash, and many Hint steps need them.
 - **Print:** a unit may give `notesPrint` (paper is not a keyboard) and `view.blank(part)` (e.g. "___ × 10^__" for
   scientific-notation answers).
@@ -1918,3 +1920,23 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
     - The published Unit 10 (`40ff5ce`): 717 lines.
     - S's Unit 7: none of 282,286.
   - **Locks:** unchanged throughout.
+
+## 30 Nov 2026 — ≤ and ≥ with a mouse and a keyboard (`ui.js`; check `page.js` part H)
+
+Croix, on M7's Unit 10 review day, the class on laptops: *"There is no inequalities symbols on the ch10 practice tests."* The
+keypad had been a touch screen's alone since 7 Nov 2026 (item 7: "a keyboard has these keys") — but no keyboard has ≤ or ≥. The
+page did read `<=` and `>=` as ≤ and ≥, and the start screen said so; a seventh-grader in the middle of question 2 does not go
+back to the start screen.
+
+- **The rule.** With a mouse and a keyboard (`pointer: fine`), a box whose keys hold ≤ or ≥ (`KNOKEY`) shows the inequality
+  signs above it — < ≤ ≥ >, those the box has (`KFINE`), in the keypad's own order, size and place — and nothing else: every
+  other key a keyboard types. A box without ≤ or ≥ shows no keypad, as before. A lesson item's box has the unit's keys, so in a
+  unit with inequalities every lesson item's box shows the four, and a key still never hints at an answer. A touch screen is
+  unchanged.
+- **`check/page.js` part H**, the mouse context: each typed box of set 4821 shows exactly < ≤ ≥ > as the unit's keys for its
+  kind have them, when they hold ≤ or ≥, and otherwise nothing; 44 px keys, no tab stops, never over the box or its Check
+  row, the box not moved when they open, each key in at the caret with the typing left in the box.
+- **On the site the same morning:** the three built M7 Unit 10 pages (practice test, teacher copy, test) had this change put
+  in by hand, on kit b67e97a, so the class had the keys within the hour (mrshaffer-site `09c3291`; its `tools/test_site.mjs`
+  fails a page with ≤ ≥ keys that lacks the rule). **A course that vendors this kit rebuilds its units with inequalities** —
+  M7 Unit 10 first — and every other unit gets the rule at its next build, with nothing to show for it.

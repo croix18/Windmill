@@ -4,6 +4,23 @@ Project memory. Read `README.md` for what is here; this file is why, what is dec
 assumed, and what is next. Owner: Croix Shaffer, 7th-grade math, Windy Hill Middle School, Lake
 County FL. Built in Claude sessions; a new session starts from this file, not from memory.
 
+## 30 November, 10:41 am — ≤ and ≥ on the class's laptops (session_01W9n2WzPCA5r5G1ehJbBeHz)
+
+Croix, from class on M7's Unit 10 review day: *"There is no inequalities symbols on the ch10 practice tests."* The practice
+kit's keypad was a touch screen's alone; the laptops got none, and no keyboard has ≤ or ≥. The kit's rule now (`practice/kit/
+ui.js`, `KNOKEY`; its README, 30 Nov 2026): with a mouse and a keyboard, a box whose keys hold ≤ or ≥ shows < ≤ ≥ > above it.
+
+- **Live at 10:57 am** (mrshaffer-site `09c3291`): the change put by hand into the three built M7 Unit 10 pages (practice test,
+  teacher copy, test), which stand on kit `b67e97a`. `SITE CHECKS PASS`; Cloudflare's build succeeded. The live page could not be
+  read from the session (the host is not on its allow list).
+- **Checked:** `check/page.js` whole on M7 Unit 10, its teacher copy and Unit 9 (no inequality keys) with the change on kit
+  `b67e97a`: `PAGE CHECKS PASS` three times. On this commit's kit with M7's `claude/phone-fixes` Unit 10, part H passes; part Z
+  fails on the number line's 11.9 px numbers, which is `claude/practice-kit-27nov`'s K3, not on `main` yet.
+- **Not done, and it matters:** M7's own sources still build Unit 10 without the rule — `main` (kit `b67e97a`) and
+  `claude/phone-fixes` (kit `67c7015`, the branch `claude/practice-kit-27nov`). **That kit branch takes this commit in before
+  its next vendor, and M7 Unit 10 is rebuilt on it before anything of Unit 10 is published again**; the site's
+  `tools/test_site.mjs` (FT) refuses the publish otherwise. No A7 unit on the site has ≤ ≥ keys yet.
+
 ## 27 November, 3 pm — A7 Unit 10 published (session_01W9n2X1V97j7Nf5Y7z1DaCq)
 
 Croix, 3:02 pm, after the review copies: *"Publish 10"*. A7's `main` is `2fac9dd` (its branch `claude/a7-u10`,

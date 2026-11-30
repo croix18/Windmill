@@ -804,9 +804,40 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
     { const isFr = i => i.kind === 'text' && /^-?\d+\/\d+$/.test(String(U.keyText(i.x))); let sd = [4821, 11, 12, 13].find(x => itemsOf(x).some(isFr)), fr = sd && itemsOf(sd).find(isFr); if (fr) { await fresh(t, sd);
       const [n0, d0] = String(U.keyText(fr.x)).split('/'); await t.fill('#a' + fr.id, '(' + n0 + ')/(' + d0 + ')'); await check(t, fr.id); const v = await t.evaluate(([pre, sd, id]) => (JSON.parse(localStorage.getItem(pre + 'set.' + sd + '.all')).res[id] || {}).v, [U.id + '.', sd, fr.id]); if (v !== 'right') fail('the template\'s (' + n0 + ')/(' + d0 + ') for ' + fr.id + ' (set ' + sd + ') was marked ' + v + ': ' + (await t.$eval('#fb' + fr.id, e => e.textContent)).slice(0, 120) + ' / typed ' + (await t.$eval('#a' + fr.id, e => e.value))); } }
     await t.close(); await tc.close(); }
-  { /* a mouse: no keypad at all */
-    await p.setViewportSize({ width: 1280, height: 800 }); await fresh(p, 4821); const tb = itemsOf(4821).filter(i => i.kind === 'text')[0];
-    await p.focus('#a' + tb.id); await p.waitForTimeout(40); if (await p.evaluate(() => { const k = document.querySelector('.keys'); return !!(k && !k.hidden && k.offsetParent); })) fail('keypad: shown with a mouse (pointer: fine)');
+  { /* a mouse and a keyboard: no keypad — but no keyboard has ≤ or ≥ (30 Nov 2026; Croix, of the M7 Unit 10 practice test on the
+       class's laptops: "There is no inequalities symbols"), so a box whose keys hold either shows the inequality signs, < ≤ ≥ >
+       as the box has them and nothing else: above the box, never over it or its Check row, the box not moved, a click in at the caret */
+    await p.setViewportSize({ width: 1280, height: 800 }); await fresh(p, 4821);
+    if (await p.evaluate(() => matchMedia('(pointer: coarse)').matches)) fail('keypad check: the mouse context is pointer: coarse');
+    const KS = await p.evaluate(() => window.KIT_KEYSET || null), KN = ['−', '×', '/', 'a/b', '^', '√', 'π', '.', '(', ')', '=', '<', '≤', '≥', '>'], REL = ['<', '≤', '≥', '>'];
+    const KP = (U.keypad || []).filter(k => !KS || (k.label === '× 10^' ? ['×', '^'] : k.label === 'xⁿ' ? ['^'] : [k.label]).every(x => KN.indexOf(x) < 0 || KS.indexOf(x) >= 0));
+    let any = false;
+    for (const it of itemsOf(4821).filter(i => i.kind === 'text')) {
+      await p.evaluate(id => { window.scrollTo(0, 0); document.getElementById('a' + id).scrollIntoView({ block: 'center' }); }, it.id); await p.waitForTimeout(30);
+      const y0 = await p.$eval('#a' + it.id, e => e.getBoundingClientRect().top);
+      await p.evaluate(id => document.getElementById('a' + id).focus(), it.id); await p.waitForTimeout(40);
+      const k = await p.evaluate(id => { const keys = document.querySelector('.keys'), inp = document.getElementById('a' + id), kind = inp.dataset.kind || '';
+        if (!keys || keys.hidden || !keys.offsetParent) return { kind, labels: [] };
+        const vis = Array.from(keys.querySelectorAll('button')).filter(b => !b.hidden && b.offsetParent);
+        const kr = keys.getBoundingClientRect(), row = inp.closest('.ans') || inp.closest('.prt'), acts = row.querySelector('.acts') || row, ar = acts.getBoundingClientRect(), ir = inp.getBoundingClientRect();
+        const hit = (a, c) => !(a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top);
+        return { kind, labels: vis.map(b => b.dataset.k), coversCheck: hit(kr, ar), coversBox: hit(kr, ir), y: ir.top, tabs: vis.filter(b => b.tabIndex >= 0).length,
+          small: vis.filter(b => b.getBoundingClientRect().height < 44 || b.getBoundingClientRect().width < 44).map(b => b.dataset.k) }; }, it.id);
+      const mine = KP.filter(x => !x.kinds || x.kinds.indexOf(k.kind) >= 0).map(x => x.label), want = mine.indexOf('≤') >= 0 || mine.indexOf('≥') >= 0 ? REL.filter(x => mine.indexOf(x) >= 0) : [];
+      if (k.labels.join(' ') !== want.join(' ')) fail('keypad with a mouse: box ' + it.id + ' (' + k.kind + ') shows [' + k.labels.join(' ') + '], not [' + want.join(' ') + ']');
+      if (!k.labels.length) continue;
+      any = true;
+      if (k.small.length) fail('keypad with a mouse: keys under 44 px: ' + k.small.join(' '));
+      if (k.coversCheck || k.coversBox) fail('keypad with a mouse: it covers ' + (k.coversBox ? 'the box' : 'the Check row') + ' of ' + it.id);
+      if (Math.abs(k.y - y0) > 2) fail('keypad with a mouse: opening it moved the box ' + it.id + ' by ' + Math.round(k.y - y0) + ' px');
+      if (k.tabs) fail('keypad with a mouse: ' + k.tabs + ' keys are tab stops');
+      for (const lab of k.labels) { await p.evaluate(id => { const e = document.getElementById('a' + id); e.value = 'ab'; e.setSelectionRange(1, 1); }, it.id);
+        await p.click('.keys button[data-k="' + lab + '"]'); const got = await p.$eval('#a' + it.id, e => [e.value, document.activeElement === e]);
+        if (got[0] !== 'a' + lab + 'b') fail('keypad with a mouse: "' + lab + '" at the caret gave "' + got[0] + '"'); if (!got[1]) fail('keypad with a mouse: "' + lab + '" took the typing out of the box ' + it.id); }
+      await p.fill('#a' + it.id, '');
+    }
+    if (!any && KP.some(x => x.label === '≤' || x.label === '≥')) { const kinds = [].concat(...KP.filter(x => x.label === '≤' || x.label === '≥').map(x => x.kinds || ['*']));
+      if (itemsOf(4821).some(i => i.kind === 'text' && (kinds.indexOf('*') >= 0 || kinds.indexOf(i.x && i.x.kind) >= 0))) fail('keypad with a mouse: the unit has ≤ ≥ keys but no box of set 4821 showed them'); }
     await p.setViewportSize({ width: 390, height: 844 }); }
   { /* Larger text: in ⋯, two sizes, remembered, and the page never scrolls sideways — with every worked solution open */
     await fresh(p, 780); await more(p);

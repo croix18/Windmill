@@ -1042,6 +1042,7 @@ var KORDER = ['−', '×', '× 10^', '/', 'a/b', '^', 'xⁿ', '√', 'π', '.', 
 function krank(k){ var i = KORDER.indexOf(k.label); return i < 0 ? KREL - 0.5 : i; }
 KEYPAD = KEYPAD.map(function(k, i){ return [k, i]; }).sort(function(a, b){ return krank(a[0]) - krank(b[0]) || a[1] - b[1]; }).map(function(x){ return x[0]; });
 function coarse(){ try { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); } catch(e){ return false; } }
+var KNOKEY = ['≤', '≥'], KFINE = ['<', '≤', '≥', '>'];             /* the keys no keyboard has; the keys a mouse-and-keyboard box shows with them (30 Nov 2026, below) */
 var keys = document.createElement('div'); keys.className = 'keys'; keys.hidden = true;
 /* times is a dot (15 Nov 2026; Croix: x is always a variable): the key named × (it types *) shows ·, its name kept for the unit's keys */
 var KSHOW = {'×': '·'};
@@ -1090,11 +1091,16 @@ function setPreview(el){ if (EXAM){ if (EXAM.preview) EXAM.preview(el); return; 
 document.addEventListener('focusin', function(e){
   var t = e.target;
   if (!(t.matches && t.matches('#paper input[type=text]') && !t.readOnly && !(t.id && t.id.indexOf('wn') === 0) && KEYPAD.length)) return;
-  if (!coarse()){ hideKeys(); keys.target = null; return; }                               /* a mouse and a keyboard: no keypad (item 7) */
   if (keys.target === t && !keys.hidden) return;
   /* only the keys this kind of answer uses (a unit's keypad entry may name its kinds); none → no keypad */
   var kind = t.dataset.kind || '', shown = 0;
-  KEYBTNS.forEach(function(b){ var ks = b.dataset.kinds; b.hidden = kind === 'bank' ? !(ks && ks.split(' ').indexOf('bank') >= 0) : !!ks && ks.split(' ').indexOf(kind) < 0; if (!b.hidden) shown++; });
+  KEYBTNS.forEach(function(b){ var ks = b.dataset.kinds; b.hidden = kind === 'bank' ? !(ks && ks.split(' ').indexOf('bank') >= 0) : !!ks && ks.split(' ').indexOf(kind) < 0; });
+  /* a mouse and a keyboard (item 7: no keypad, a keyboard has these keys) — but no keyboard has ≤ or ≥ (30 Nov 2026; Croix, of
+     the M7 Unit 10 practice test on the class's laptops: "There is no inequalities symbols"): a box whose keys hold ≤ or ≥
+     shows the inequality signs there too, < ≤ ≥ > as the box has them, and nothing else; any other box, as before, none */
+  if (!coarse()){ var need = KEYBTNS.some(function(b){ return !b.hidden && KNOKEY.indexOf(b.dataset.k) >= 0; });
+    KEYBTNS.forEach(function(b){ if (!need || KFINE.indexOf(b.dataset.k) < 0) b.hidden = true; }); }
+  KEYBTNS.forEach(function(b){ if (!b.hidden) shown++; });
   if (!shown){ hideKeys(); keys.target = null; return; }
   var y0 = t.getBoundingClientRect().top;
   keys.target = t; placeKeys(t); keys.hidden = false;
