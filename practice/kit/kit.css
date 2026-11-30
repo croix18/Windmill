@@ -355,7 +355,7 @@ details.why summary{flex-wrap:wrap} details.why summary .tr{flex-basis:100%;marg
 .result .jump{min-width:3.4em;text-align:center}                     /* [D-10] even chips */
 @media (max-width:480px){ .result .nry{display:block;margin-bottom:6px} .watch .score .tr{display:none} .more button{flex:1 1 auto} }   /* [D-10,11, nit] */
 th .tr,td .tr,.pts .tr,#score .tr,.big .tr{font-size:max(.8em,12px)}  /* [D-11] no translation under 12px */
-.steps .kv{flex:1 1 8rem}                                            /* ANSWER tag and value on one line */
+.steps .kv{flex:1 1 auto}   /* ANSWER tag and value on one line when they fit; a wider value goes on its own line under the tag, and scrolls only if wider than that (it was 8rem: "D. 5(t − 2.75) = 46.25", 152 px, scrolled in a 138 px box beside its tag at 360 — FM, M7 Unit 10, 29 Nov 2026) */
 .ans .unit{min-width:2.4em}                                          /* a steadier Check column */
 .pbar{padding-inline:clamp(14px,5vw,40px)}                           /* the Print bar lines up with the sheet */
 @media print{ .hslot{display:none!important} }

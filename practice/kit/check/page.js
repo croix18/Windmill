@@ -45,7 +45,7 @@ const LGF = require('./lgraph.js');
 const nlWrong = part => { const Sp = NLK.spec(part), g = NLK.graphOf(part), i = NLK.idx(Sp, g.c); return { c: NLK.kstr(NLK.val(Sp, i < Sp.n ? i + 1 : i - 1)), closed: g.closed, dir: g.dir }; };
 /* a wrong answer of any kind: 987654 typed (a part with boxes: its key with the first number box plus 1, check/boxes.js wrongOf —
    27 Nov 2026), a graph one tick off, the first choice */
-const { wrongOf: wrongText, boxesOf } = require('./boxes.js');
+const { wrongOf: wrongText, boxesOf, readable } = require('./boxes.js');
 async function wrongOf(p, it) {
   if (it.kind === 'text') await p.fill('#a' + it.id, wrongText(U, it.x));
   else if (it.kind === 'nline') await nlFill(p, it.id, it.x, nlWrong(it.x));
@@ -218,7 +218,11 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
      clears after two in a row; a blank at Finish is a miss */
   /* five typed parts of five questions: help on a part counts on its question's other parts (ruling 32, 9c below), so two parts of
      one question here would carry each other's help */
-  await fresh(p, 781); { const tx = itemsOf(781).filter(i => i.kind === 'text').filter((i, k, a) => a.findIndex(j => qOf(j) === qOf(i)) === k), [A, B, Cc, Dd, E5] = tx;
+  /* only parts whose wrong answer the unit reads as a try (K3, 29 Nov 2026: M7 Unit 4's 5a, its own 'pair' kind, read 987654 as
+     nothing, so no "Try a similar one" came and the step timed out); a part skipped is named */
+  await fresh(p, 781); { const unread = itemsOf(781).filter(i => i.kind === 'text' && !readable(U, i.x)).map(i => i.id);
+    if (unread.length) console.log('B. 9b: skipped ' + unread.join(', ') + ' (no wrong answer the unit reads as a try)');
+    const tx = itemsOf(781).filter(i => i.kind === 'text' && unread.indexOf(i.id) < 0).filter((i, k, a) => a.findIndex(j => qOf(j) === qOf(i)) === k), [A, B, Cc, Dd, E5] = tx;
     const sibs = it => itemsOf(781).filter(o => qOf(o) === qOf(it) && o.id !== it.id).length;   /* the other parts of its question */
     const store = k => p.evaluate(([pre, k]) => JSON.parse(localStorage.getItem(pre + k) || 'null'), [U.id + '.', k]);
     const bar = () => p.$eval('#score', e => e.textContent);

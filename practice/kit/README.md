@@ -1944,3 +1944,25 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
   Part V passes on Unit 7's student page and teacher copy (the four graphs 48–53 mm tall, 9.1 pt); with `fit` taken out of
   `ui.js` it fails (61–71 mm). On the short windows the circle is 493 px tall at 1366 × 650 and 321 px at 360 × 640: built by keys
   ✓ on the first try, and by touch a tap draws, names and erases.
+
+## 29 Nov 2026 — part K without a glossary; a long Answer under its tag; a wrong answer the unit reads; part Z never blind, K3's second commit (`kit.css`; checks `help_page.js`, `boxes.js`, `page.js`, `figtext_page.js`)
+- **Part K needs no related words.** It looked for a term whose card has related words and failed without one: M7 Units 5, 7 and
+  13 failed with "no term with related words", because they have no glossary yet (no `help.js`, so `run.py` never runs
+  `help_page.js` on them). But `see` is optional (HELP_STANDARD §3), and K checks the card. So now K opens a term whose card has
+  related words where the help has one, and tries the chip and Back on it. Otherwise it opens any term and skips the chip. A unit
+  with no term and no glossary prints "K. no glossary: not applicable" and goes on. Terms that open no card, and a glossary none
+  of whose words the help shows, still fail.
+- **A long Answer goes on its own line** (FM, M7 Unit 10). `.steps .kv` was `flex: 1 1 8rem`, so a value as wide as "D. 5(t − 2.75)
+  = 46.25" stayed beside its ANSWER tag and scrolled in what room was left (152 px in 138 at 360; part W flags it). It is `flex:
+  1 1 auto` now. A value goes beside its tag when it fits there, and on its own line under the tag when it does not. It scrolls
+  only if it is wider than the whole line. A short value that `8rem` pushed under its tag in a narrow rung now sits beside it.
+- **A wrong answer the unit reads** (`boxes.js` `wrongOf`; FM, M7 Unit 4). A part without boxes was answered wrong with 987654, which
+  M7 Unit 4's own 'pair' kind ("39 and 32") reads as nothing. So part B's step 9b got no "Try a similar one" on set 781's 5a, and
+  it timed out. Now, when the unit's judge reads 987654 as nothing, the wrong answer is the key with its first number plus 1 ("40
+  and 32"), if the unit reads that as wrong. Every part that read 987654 before still gets 987654. Step 9b skips a part whose wrong
+  answer the unit still cannot read, and names it.
+- **Part Z never passes blind.** It measures with the pager off itself (`KIT_PAGER_OFF`, as `help_page.js` does), not only when
+  `page.js` hands it a browser that sets it. Run on its own behind the pager's start screen, it had measured M7 Unit 4's 75 figure
+  texts as none and passed. It fails now when the question cards have drawings with text and it measured none. Every earlier
+  `page.js` run measured: A7 Units 10 (38,232 texts), 7 (49,986), 11 and 6; M7 Units 10, 7, 13 and 5. M7 Unit 9 has no drawing
+  with text (0 is right). M7 Unit 4's `page.js` stopped at part B before Z.

@@ -6,6 +6,7 @@
    K. the card a term opens (Croix, 27 Nov 2026: "When I click on a vocab word, instead of opening in parentheses on the line, I
       would like a card to pop up that's the definition and everything else in depth about the word"), in light and in dark:
       at 390 × 844 (a phone, by touch) and 1280 × 800 (a Chromebook, by mouse), on a term in Hint 3 whose card has related words —
+      (or, where the help has none, any term: related words are optional, HELP_STANDARD §3; no term and no glossary, no card to open) —
       a tap opens one <dialog>, modal, the focus on its title, named by the title (the entry's word) and described by the
       definition, the term marked aria-haspopup="dialog"; a bottom sheet at 390 (the screen's width, on its bottom edge, rounded
       top corners, at most 85% of the screen's height), centered at 1280 (at most 520 px wide and 80% of the height); Esc, the ×,
@@ -126,7 +127,7 @@ async function openRungs(pg) {
 }
 
 (async () => {
-  const b = await chromium.launch(); let figs = 0, labels = 0, worst = { px: 99, cr: 99 }, cardsSeen = 0, cardWorst = { cr: 99, label: 99 }, flows = 0, labelsSeen = 0, labWorst = { dx: 0, pad: 0 };
+  const b = await chromium.launch(); let figs = 0, labels = 0, worst = { px: 99, cr: 99 }, cardsSeen = 0, cardWorst = { cr: 99, label: 99 }, flows = 0, labelsSeen = 0, labWorst = { dx: 0, pad: 0 }, kNone = 0, kNoRel = 0;
   let linesSeen = 0, linesWide = 0, lineSets = 0; const wideSeen = {}, byHint = {};
   const noteLines = (W, set, r) => { linesSeen += r.n; lineSets++; r.out.forEach(o => { const k = W + '|' + set + '|' + o.where + '|' + o.t; if (wideSeen[k]) return; wideSeen[k] = 1; linesWide++;
     const h = W + ' px, ' + o.where.replace(/ of \d+([a-z]*)$/, (m0, l) => ' of Q' + m0.replace(/^ of /, '')); (byHint[h] = byHint[h] || new Set()).add(set);
@@ -165,12 +166,20 @@ async function openRungs(pg) {
           if (l.cr < 4.5) fail(scheme, 'label "' + l.s + '" has contrast ' + l.cr.toFixed(2)); } }
     }
 
-    /* K. the card: a term in Hint 3 whose card has related words, opened as a student opens it */
+    /* K. the card: a term in the help, opened as a student opens it — one whose card has related words where there is one, so the
+       chip and Back are tried too (29 Nov 2026, K3: it demanded one, and failed M7 Units 5, 7 and 13, which have no glossary yet, and
+       would fail a glossary with no "see": HELP_STANDARD §3 makes related words optional). A unit with no terms and no glossary meets
+       no card: K says so and goes on. Terms that open no card, or a glossary none of whose terms the help shows, still fail. */
     const has = await pg.evaluate(() => !!(window.Kit && Kit.X && Kit.X.open));
-    const tid = has && await pg.evaluate(() => { const GL = Kit.X.glossary(), ok = t => { const k = Kit.X.cardOf(t.dataset.xterm); return k && (GL[k].see || []).some(s => Kit.X.cardOf(s) && Kit.X.cardOf(s) !== k); };
-      const t = [...document.querySelectorAll('.rung.r3 [data-xterm]')].find(t => t.offsetParent && ok(t)) || [...document.querySelectorAll('[data-xterm]')].find(t => t.offsetParent && ok(t));
-      if (!t) return null; t.setAttribute('data-xtest', '1'); return t.dataset.xterm; });
-    if (!tid) { if (has) fail(where, 'no term with related words found in the help'); else fail(where, 'the page has no Kit.X'); await ctx.close(); continue; }
+    if (!has) { fail(where, 'the page has no Kit.X'); await ctx.close(); continue; }
+    const pick = await pg.evaluate(() => { const GL = Kit.X.glossary(), card = t => Kit.X.cardOf(t.dataset.xterm), rel = t => { const k = card(t); return !!k && (GL[k].see || []).some(s => Kit.X.cardOf(s) && Kit.X.cardOf(s) !== k); };
+      const all = [...document.querySelectorAll('.rung.r3 [data-xterm]'), ...document.querySelectorAll('[data-xterm]')].filter(t => t.offsetParent), t = all.find(rel) || all.find(card);
+      if (!t) return { terms: all.length, gl: Object.keys(GL).length }; t.setAttribute('data-xtest', '1'); return { tid: t.dataset.xterm, rel: rel(t) }; });
+    if (!pick.tid) { if (pick.terms) fail(where, pick.terms + ' terms in the help and none opens a card'); else if (pick.gl) fail(where, 'the glossary has ' + pick.gl + ' entries and the help shows none of them');
+      else if (!kNone++) console.log('K. no glossary: not applicable (no term in the help, no card to open)');
+      if (errs.length) fail(where, 'page errors: ' + errs.slice(0, 3).join(' | '));
+      await ctx.close(); continue; }
+    const tid = pick.tid; if (!pick.rel) kNoRel++;
     const term = pg.locator('[data-xtest="1"]');
     const state = () => pg.evaluate(() => { const d = document.querySelector('dialog.xdlg'), a = document.activeElement;
       return { open: !!(d && d.open), modal: !!(d && d.open && d.matches(':modal')), focus: a ? (a.id || (a.getAttribute('data-xtest') ? 'TERM' : a.tagName)) : null, title: (document.getElementById('xcard-t') || {}).textContent || '',
@@ -222,8 +231,9 @@ async function openRungs(pg) {
       await tapTerm(); if (touch) await pg.touchscreen.tap(bx[0], bx[1]); else await pg.mouse.click(bx[0], bx[1]); await sleep(150); s = await state();
       if (s.open) fail(where, 'a tap on the backdrop did not close the card'); if (s.focus !== 'TERM') fail(where, 'after the backdrop the focus is on ' + s.focus);
       /* a related chip swaps it; Back walks back */
-      await tapTerm(); const chip = await pg.evaluate(() => { const c = document.querySelector('dialog.xdlg .xcchip'); return c ? c.textContent.trim() : null; });
-      if (!chip) fail(where, 'the card of "' + word + '" has no related chip');
+      await tapTerm(); const chip = pick.rel ? await pg.evaluate(() => { const c = document.querySelector('dialog.xdlg .xcchip'); return c ? c.textContent.trim() : null; }) : null;
+      if (!pick.rel) { /* no term in the help has related words: nothing to swap to */ }
+      else if (!chip) fail(where, 'the card of "' + word + '" has no related chip');
       else { if (touch) await pg.tap('dialog.xdlg .xcchip'); else await pg.click('dialog.xdlg .xcchip'); await sleep(200); await settle(pg); s = await state();
         if (s.title.trim() !== chip) fail(where, 'the chip "' + chip + '" opened "' + s.title + '"');
         if (s.back.replace(/^←\s*/, '').trim() !== 'Back to ' + word) fail(where, 'no "Back to ' + word + '" after a related chip ("' + s.back + '")');
@@ -266,6 +276,6 @@ async function openRungs(pg) {
   Object.keys(byHint).forEach(h => { const ss = [...byHint[h]].sort((a, c) => a - c); console.log('FAIL ' + h + ': lines wider than their box in ' + ss.length + ' sets (' + ss.slice(0, 8).join(', ') + (ss.length > 8 ? ', …' : '') + ')'); });
   await b.close();
   console.log('help_page: ' + figs + ' pictures, ' + labels + ' labels at 390 px, light and dark; smallest label ' + worst.px.toFixed(1) + ' px, lowest contrast ' + worst.cr.toFixed(2) +
-    '; the card: ' + flows + ' runs of tap, keys, Esc, ×, backdrop, a related chip and Back, and ' + cardsSeen + ' cards opened at 360, 390 and 1280 (lowest contrast of a text or a picture\'s label ' + cardWorst.cr.toFixed(2) + ', smallest picture label ' + cardWorst.label.toFixed(1) + ' px); ' + labelsSeen + ' labels on boxes in the cards and the Hints, each centered (at most ' + labWorst.dx.toFixed(1) + ' px off) with even padding (at most ' + labWorst.pad.toFixed(1) + ' px apart); ' + linesSeen + ' help lines on ' + lineSets + ' set pages at 360 and 390 (' + wSecs + ' s for sets 1–' + Math.max(1, +(process.env.KIT_HELP_SETS || 300)) + '), ' + (linesWide ? linesWide + ' wider than their box' : 'none wider than its box') + ' — ' + (bad ? bad + ' problems' : 'all readable'));
+    '; the card: ' + (kNone ? 'no term in the help and no glossary, none to open' : flows + ' runs of tap, keys, Esc, ×, backdrop' + (kNoRel ? ' (no term in the help has related words: no chip to try)' : ', a related chip and Back')) + ', and ' + cardsSeen + ' cards opened at 360, 390 and 1280 (lowest contrast of a text or a picture\'s label ' + cardWorst.cr.toFixed(2) + ', smallest picture label ' + cardWorst.label.toFixed(1) + ' px); ' + labelsSeen + ' labels on boxes in the cards and the Hints, each centered (at most ' + labWorst.dx.toFixed(1) + ' px off) with even padding (at most ' + labWorst.pad.toFixed(1) + ' px apart); ' + linesSeen + ' help lines on ' + lineSets + ' set pages at 360 and 390 (' + wSecs + ' s for sets 1–' + Math.max(1, +(process.env.KIT_HELP_SETS || 300)) + '), ' + (linesWide ? linesWide + ' wider than their box' : 'none wider than its box') + ' — ' + (bad ? bad + ' problems' : 'all readable'));
   process.exit(bad ? 1 : 0);
 })();

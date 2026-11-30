@@ -25,7 +25,8 @@ function wireBrowser(b) { const nc = b.newContext.bind(b); b.newContext = async 
    where 987654 reads as nothing and so is not a try: no check may assume what a part's boxes read). A part with boxes is answered
    with its key (Unit.keyText, one string per box) with only the FIRST box that reads as a number changed, to the key's value plus 1
    written as the key writes numbers, and every other box as the key has it (["-4", "no"] → ["-3", "no"]); no box that reads as a
-   number, 987654 in each. A part without boxes keeps 987654.
+   number, 987654 in each. A part without boxes keeps 987654, unless its unit reads 987654 as nothing: then the key with its first
+   number plus 1 ("39 and 32" → "40 and 32") when the unit reads that as wrong (K3, 29 Nov 2026).
      wrongOf(U, part) → '987654' | one string per box;  wrongKey(keys) → the same from a part's key;  plusOne(text) → text | null */
 function plusOne(t) {
   const m = /^(\s*\$?\s*)([-−]?)(\d*)(?:\.(\d+)|\/(\d+))?(\s*%?\s*)$/.exec(String(t == null ? '' : t));
@@ -43,9 +44,23 @@ function wrongKey(keys) {
   for (let k = 0; k < out.length; k++) { const w = plusOne(out[k]); if (w != null) { out[k] = w; return out; } }
   return out.map(() => '987654');
 }
+/* the verdict the unit's own judge gives a typed answer under Node ('' when it cannot say) */
+function verdict(U, p, a) { try { const f = U.judge && typeof U.judge.text === 'function' ? U.judge.text(p, a, { prevOk: true }) : null; return f && f.v || ''; } catch (e) { return ''; } }
+/* the key with its first number plus 1 ("39 and 32" → "40 and 32"), or null */
+function bumpFirst(k) { const m = /[-−]?\$?\d[\d,]*(?:\.\d+)?(?:\/\d+)?/.exec(String(k == null ? '' : k)); if (!m) return null;
+  const w = plusOne(m[0].replace(/,/g, '').replace('$', '')); return w == null ? null : k.slice(0, m.index) + (m[0].indexOf('$') >= 0 ? '$' : '') + w + k.slice(m.index + m[0].length); }
+/* a part without boxes: 987654, unless the unit's judge reads that as nothing (a unit's own kind, M7 Unit 4's 'pair', "39 and 32":
+   K3, 29 Nov 2026, FM) — then the key with its first number plus 1, when the unit reads that as wrong. readable(U, part) says
+   whether wrongOf's answer is a try the unit reads (true when the unit has no judge to ask) */
+function wrongPlain(U, p) {
+  if (verdict(U, p, '987654') !== 'unread') return '987654';
+  let k = null; try { k = U.keyText(p); } catch (e) { k = null; }
+  const w = typeof k === 'string' ? bumpFirst(k) : null; return w && verdict(U, p, w) === 'wrong' ? w : '987654';
+}
+function readable(U, p) { const w = wrongOf(U, p); if (Array.isArray(w)) return true; const v = verdict(U, p, w); return v !== 'unread' && v !== 'blank'; }
 function wrongOf(U, p) {
-  const B = boxesOf(U, p); if (!B) return '987654';
+  const B = boxesOf(U, p); if (!B) return wrongPlain(U, p);
   let k = null; try { k = U.keyText(p); } catch (e) { k = null; }
   return Array.isArray(k) && k.length === B.length ? wrongKey(k) : B.map(() => '987654');
 }
-module.exports = { boxesOf, boxSel, wire, wireContext, wireBrowser, plusOne, wrongKey, wrongOf };
+module.exports = { boxesOf, boxSel, wire, wireContext, wireBrowser, plusOne, wrongKey, wrongOf, readable };
