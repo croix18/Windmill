@@ -1966,3 +1966,16 @@ grid's lesson of 27 Nov. Ruled: an HTML touch zone over the drawing, as the grid
   texts as none and passed. It fails now when the question cards have drawings with text and it measured none. Every earlier
   `page.js` run measured: A7 Units 10 (38,232 texts), 7 (49,986), 11 and 6; M7 Units 10, 7, 13 and 5. M7 Unit 9 has no drawing
   with text (0 is right). M7 Unit 4's `page.js` stopped at part B before Z.
+
+## 30 Nov 2026 — a long Answer's math wraps, K12 (`tex.js`)
+The Answer of a worked solution is the key's own HTML. For a multiple-choice part that is the option, one math run that KaTeX drew
+on one line. So M7 Unit 9's "D. (9 × 6) + (9 × 0.05) = 54.45" was 223 px in a 210 px box at 360, and part W found 374 such lines
+over 300 sets. Now, in the Answer box only, the math may break after a +, a − or a relation (=, <, …) outside every
+parenthesis. It never breaks inside a number, a fraction, a power or a pair of parentheses (`breaks` gathers KaTeX's pieces into
+runs that end only there). It breaks only when the math is wider than its box: a key that fits on a line of its own moves there
+whole, as before (`fitAns`, kept up to date by a ResizeObserver). A choice, a stem and every other line are unchanged.
+- **Proved:**
+  - On the fixture, a long key in a real Answer box at 360 and 390 wraps onto two lines, complete, with nothing past its box. The
+    same math as a choice stays on one line. With `36a5aa5`'s `tex.js` it ran 315 px in 244.
+  - On M7 Unit 9 (a scratch copy), part W finds no help line wider than its box over sets 1–300 at 360 and 390.
+  - A7 Units 10 and 7: 186 Answer boxes on sets 1–3 at 360 and 1280 are pixel-identical to `36a5aa5`'s.

@@ -76,8 +76,31 @@
     if (!html){ root.innerHTML = '<slot></slot>'; failed++; el.setAttribute('data-tex-fallback', ''); return; }
     if (sheet) root.adoptedStyleSheets = [sheet]; else if (cssText) html = '<style>' + cssText + '</style>' + html;
     root.innerHTML = html; done++;
+    var kv = el.closest && el.closest('.steps .key .kv'); if (kv) { breaks(root); el.setAttribute('data-kans', ''); fitAns(kv); if (ro) ro.observe(kv); }
     if (given != null && el.hasAttribute('data-disp')) fitLater(el);
   }
+  /* the Answer of a worked solution (30 Nov 2026, the lead's K12: M7 Unit 9's MC key "D. (9 × 6) + (9 × 0.05) = 54.45", one math run,
+     was 223 px in a 210 px box at 360 and could not wrap): its math may break after a + , a − or a relation (=, <, …) outside every
+     parenthesis, and nowhere else — never in a number, a fraction, a power or a pair of parentheses. KaTeX's own pieces (.base, one
+     per top-level operator) are gathered into unbreakable runs that end at those places, with a break allowed between runs. Only in
+     the Answer box: a choice, a stem and every other line keep their math on one line. */
+  function breaks(root){
+    var h = root.querySelector('.katex-html'); if (!h) return;
+    var bases = Array.prototype.filter.call(h.children, function(c){ return c.classList.contains('base'); }); if (bases.length < 2) return;
+    var runs = [[]], depth = 0;
+    bases.forEach(function(b, i){ runs[runs.length - 1].push(b);
+      Array.prototype.forEach.call(b.querySelectorAll('.mopen'), function(o){ if (/[(\[{]/.test(o.textContent)) depth++; });
+      Array.prototype.forEach.call(b.querySelectorAll('.mclose'), function(o){ if (/[)\]}]/.test(o.textContent)) depth--; });
+      var kids = Array.prototype.filter.call(b.children, function(c){ return !c.classList.contains('strut') && !c.classList.contains('mspace'); }), last = kids[kids.length - 1];
+      if (i < bases.length - 1 && depth <= 0 && last && (last.classList.contains('mrel') || last.classList.contains('mbin') && /^[+\u2212-]$/.test(last.textContent.trim()))) runs.push([]); });
+    if (runs.length < 2) return;
+    runs.forEach(function(r, k){ var g = document.createElement('span'); g.className = 'krun'; h.insertBefore(g, r[0]); r.forEach(function(b){ g.appendChild(b); });
+      if (k < runs.length - 1) h.insertBefore(document.createTextNode('\u200b'), g.nextSibling); });
+  }
+  /* the runs may break only when the math is wider than its box: a key that fits on a line of its own moves there whole, as before */
+  function fitAns(kv){ var all = kv.querySelectorAll('[data-kans]'); for (var i = 0; i < all.length; i++){ var m = all[i]; m.removeAttribute('data-kwrap');
+    if (kv.clientWidth && m.getBoundingClientRect().width > kv.clientWidth + 0.5) m.setAttribute('data-kwrap', ''); } }
+  var ro = window.ResizeObserver ? new ResizeObserver(function(es){ es.forEach(function(e){ fitAns(e.target); }); }) : null;
   /* a Cadence display line wider than its column (a phone) is set smaller, down to 72%, before it scrolls sideways */
   function fit(el){ el.style.fontSize = ''; var k = 1; while (el.scrollWidth > el.clientWidth + 1 && k > 0.72){ k -= 0.07; el.style.fontSize = k.toFixed(2) + 'em'; } }
   var fitQ = [], fitRaf = 0;
@@ -92,6 +115,7 @@
     new MutationObserver(schedule).observe(document.body, {childList: true, subtree: true});
   }
   var LOCAL = '.katex{font-size:1.08em;line-height:1.2;text-indent:0;white-space:nowrap}.katex .text{font-family:"Lexend",system-ui,sans-serif}.katex .mord.text{font-family:"Lexend",system-ui,sans-serif}' +
+    ':host([data-kwrap]) .katex{white-space:normal}:host([data-kwrap]) .krun{white-space:nowrap}' +   /* the Answer's math breaks between its runs only (breaks) */
     '.katex-display{margin:.3em 0}.katex-display>.katex{text-align:left}' +   /* a Cadence display line sits at the margin, as the sheet's text does */
     '@media print{.katex{color:#000}}';
   function boot(){
