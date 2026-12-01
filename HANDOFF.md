@@ -4,6 +4,25 @@ Project memory. Read `README.md` for what is here; this file is why, what is dec
 assumed, and what is next. Owner: Croix Shaffer, 7th-grade math, Windy Hill Middle School, Lake
 County FL. Built in Claude sessions; a new session starts from this file, not from memory.
 
+## 30 November, 8:22 pm — a number-line graph says what it still lacks; Finish counts the unanswered (session_01W9n2WzPCA5r5G1ehJbBeHz)
+
+The night before M7's Unit 10 test. Croix took a mock test on the site; 4(b) was "Can't read" — a point and an arrow, no dot,
+and nothing on the page to say so. *"Build it. And fix whatever else needs to be fixed with 10. I understand it's the night before
+the test. I'm good with that."* The kit's README has the rule (30 Nov 2026, the last entry).
+
+- **Live** (mrshaffer-site `3e8c14b`): M7 Unit 10's practice test, teacher copy and test page — the words under the graph, the
+  ring, the "?", answered only when whole, "n of N not answered" at the test's Finish. The site's own side of the test (its
+  `exam.js`, the bundle, what is graded) was not touched; `SITE CHECKS PASS`, `EXAM CHECKS PASS` (4374).
+- **Checked on a from-source build** of Unit 10 on kit `b67e97a` plus the day's four changes (a scratch copy, not committed
+  anywhere): `page.js` on the practice page and the teacher copy, `exam_page.js` whole — and the three live pages compared
+  with that build line by line (only the earlier hand changes' leftovers differ).
+- **Looked at and left:** the unpublished branches are phone layout only (`claude/phone-fixes`, both repos); A7 Unit 10's
+  fixes of 29 Nov are on the site. The test's end panel has Turn in and New test and no link out — by its design. The printed
+  test leaves the lower half of page 1 empty (question 3, with its graph, starts page 2); it did before today.
+- **Still owed, as at 5:14 pm and 10:41 am:** M7's sources. `m7/practice/kit` is `b67e97a`; the unit's `unit.js` keeps `PRINT`
+  and `TWO_DAY`. Vendor this kit, clean those two, rebuild Unit 10 (practice, teacher, `exam/build_exam.py`), publish: the
+  result should be today's live pages without the leftovers. `claude/phone-fixes` (kit `67c7015`) needs this kit too.
+
 ## 30 November, 5:14 pm — no directions on a printed test; the teacher copy's way back (session_01W9n2WzPCA5r5G1ehJbBeHz)
 
 Croix, from his desk with M7 Unit 10's Form B on the screen, the head's "· two class periods" and the paragraph under the name

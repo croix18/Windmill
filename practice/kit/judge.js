@@ -41,7 +41,7 @@ function boxAns(p, a){                                     /* a part's answer as
 }
 function boxSay(bx, k){ var s = bx.say || plainText(bx.pre || '').replace(/\s*=\s*$/, '').trim() || plainText(bx.unit || '').trim(); return s || 'box ' + (k + 1); }
 function answered(it, a){ if (it.type === 'text' && boxesOf(it.x)) return boxAns(it.x, a).every(function(v){ return v.trim() !== ''; });   /* several boxes: every one filled */
-  return it.type === 'multi' ? !!(a && a.length) : it.type === 'nline' ? !NL.empty(a) : it.type === 'cgraph' ? CG.done(it.x, a) : it.type === 'lgraph' ? LG.done(it.x, a) : a != null && String(a).trim() !== ''; }
+  return it.type === 'multi' ? !!(a && a.length) : it.type === 'nline' ? NL.complete(a) : it.type === 'cgraph' ? CG.done(it.x, a) : it.type === 'lgraph' ? LG.done(it.x, a) : a != null && String(a).trim() !== ''; }
 function judge(it, a, ctx, tries){
   if (it.type === 'nline'){ try { return NL.judge(it.x, a, ctx, U.judge.nline); } catch(e){ return {v: 'unread', what: ['Place the point, then choose a dot and an arrow.']}; } }
   if (it.type === 'cgraph'){ try { return CG.judge(it.x, a, ctx, U.judge.cgraph); } catch(e){ return {v: 'unread', what: ['Draw the lines, then name every sector.']}; } }

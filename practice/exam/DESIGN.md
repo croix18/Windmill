@@ -476,6 +476,7 @@ test — on one lesson's 8 bank questions in place of the unit's. Units with a l
 ## The words on the test page (all of them)
 
 Start code · Start · Test · Calculator · Scratch paper · Finish · Flag for review · Back · Next · `3 of 18 answered` ·
+`3 of 24 not answered` (beside Finish's question, when any part is not answered; 30 Nov 2026) ·
 `Left the test: 2` · Back to the test · Locked. Ask your teacher. · Unlock · `Test ended: left the test 3 times.` ·
 Grading… · `24 / 36 points` · `41:07` · `Left the test 2 times · 1 min 5 s` · the code · Turn in · Right · Not right ·
 Blank · This test isn't open. · Can't reach the site. Your answers are saved on this device. · Try again.

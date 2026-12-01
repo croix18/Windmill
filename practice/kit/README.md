@@ -1974,3 +1974,35 @@ thirteen teacher copies (the lines out of `notes`, `two_day`, `PRINT`, `TWO_DAY`
 (`PRINT`, `TWO_DAY`) — on the kits they were built on. The site's `tools/test_site.mjs` (FT) fails a page without them. The
 course repositories' `unit.js` and `teacher/test.js` files are as they were; the unit packages' own test PDFs (`Assessment/
 Form A`, `Form B`, older units) are the build kit's, not this kit's, and still carry their directions.
+
+## 30 Nov 2026 — a number-line graph says what it still lacks (`nline.js`, `judge.js`, `ui.js`, `exam.js`, `kit.css`)
+
+Croix took a mock M7 Unit 10 test on the site that evening. Question 4(b) came back "Can't read" in Tally: he had placed the
+point and chosen the arrow, and no dot. The page had drawn a dot there all the same (the placed point: a teal disc with a dark
+centre), shaded the ray, counted the part as answered in the bar and the list, and said what was missing only to a screen
+reader. *"I didn't even know that I didn't answer it completely."* Then: *"Build it. And fix whatever else needs to be fixed with
+10. I understand it's the night before the test."*
+
+- **What is missing, in sight** (`nline.js` `lacks`, `need`; the widget's `.nneed`; `ui.js` `nlPaint`). A started graph shows,
+  under its controls, the one thing it lacks next — the point, then the dot, then the arrow — in the judge's own words ("Choose
+  an open or a closed dot."), and rings the control that is not chosen (`data-need` on `.nlw`). Nothing for an empty graph or a
+  whole one, and nothing once the set is done or the part is right. The words are not read out a second time: `.nsay` already
+  tells a screen reader.
+- **The placed point is a question** (`.npq`): a "?" on the disc until Open or Closed is chosen, where a dark centre made it
+  look like a dot of its own.
+- **Answered when it is whole** (`judge.js` `answered`: `NL.complete`, as the circle graph and the grid already were): the
+  bar's "n of N answered", the list's squares and Finish's count no longer take a half-made graph for an answer. What Check
+  and the judge make of one is unchanged ("unread", with the same words).
+- **The test's Finish says how many are not answered** (`exam.js`; `ui.js` hands the test page `answered`): "3 of 24 not
+  answered" beside Finish and Back, when any part is not; nothing when every part is. Two words on the test page's list
+  (`practice/exam/DESIGN.md`).
+- **Checks.** `page.js` part J: after a tap, the words, the ring, the "?", 14 px or more, and nline.js's own account of a point
+  alone. `exam_page.js`: Finish's question against the bar's count; the words' lists; and the reload comparison leaves the
+  keypad out (it sits by the box last typed in, a mouse's too since the morning's ≤ ≥ keys, and is no part of the sheet —
+  the morning's change had made that comparison fail, unseen until this run).
+
+**On the site the same evening** (mrshaffer-site `3e8c14b`): put by hand into M7 Unit 10's practice test, teacher copy and test
+page — the only unit with these graphs. Rebuilt from the unit's sources on kit `b67e97a` with the day's changes, the three
+pages are those pages line for line, but for the leftovers of the two earlier hand changes (code that prints nothing).
+`check/page.js` (the practice page and the teacher copy) and `check/exam_page.js` (the whole test through the stand-in, a
+half-made graph on the test page itself) pass on that build.

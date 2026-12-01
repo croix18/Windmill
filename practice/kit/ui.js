@@ -235,7 +235,7 @@ function textType(p){ return p.kind === 'mc' ? 'mc' : p.kind === 'nline' ? 'nlin
 var NL = K.NL;
 function nlHtml(p, id, lab){
   var tk = teacherPage() ? '<div class="nltk" translate="no"><span class="kl">Key</span>' + NL.keyHtml(p) + '</div>' : '';
-  return NL.widget(id, p, S && S.ans[id], {label: 'Boundary point, question ' + lab}) + '<div class="ckrow"><button type="button" class="chk go" data-check="' + id + '" aria-label="Check ' + lab + '">Check</button><span class="hslot" id="hs' + id + '"></span></div>' + tk + tailHtml(id);
+  return NL.widget(id, p, S && S.ans[id], {label: 'Boundary point, question ' + lab, quiet: !!(S && S.done)}) + '<div class="ckrow"><button type="button" class="chk go" data-check="' + id + '" aria-label="Check ' + lab + '">Check</button><span class="hslot" id="hs' + id + '"></span></div>' + tk + tailHtml(id);
 }
 function nlPaint(it){
   var w = document.querySelector('[data-nlw="' + it.id + '"]'); if (!w) return;
@@ -248,6 +248,10 @@ function nlPaint(it){
     Array.prototype.forEach.call(bs, function(b){ var on = b.getAttribute('data-nl' + k) === cur[k]; any = any || on; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.disabled = lock; });
     if (!any && bs[0]) bs[0].tabIndex = 0; });
   var sy = $('nls' + it.id); if (sy) sy.textContent = NL.say(it.x, g);
+  /* what the graph still lacks, in sight under its controls, and the control it is ringed (30 Nov 2026): never once the set is done */
+  var lk = S.done || lock ? '' : NL.lacks(g), nd = $('nln' + it.id);
+  if (lk) w.setAttribute('data-need', lk); else w.removeAttribute('data-need');
+  if (nd){ nd.textContent = lk ? NL.need(g) : ''; nd.hidden = !lk; }
 }
 function nlSet(id, patch){
   var it = byId(id); if (!it || it.type !== 'nline') return;
@@ -1763,6 +1767,6 @@ var SQ = -1, SCR = K.Scratch ? K.Scratch({set: function(){ return PRE + key(); }
   return !c || b.contains('printing') || b.contains('tview') || (PG && !b.contains('pg-q')) ? null : {set: PRE + key(), q: c.getAttribute('data-q'), label: 'Question ' + (SQ + 1)}; }}) : null;
 openSet(seed, scope);
 /* the test (exam.js): what it needs of the page — the set, its parts, the question on the screen, and examDone for the verdicts */
-if (EXAM && EXAM.page) EXAM.page({S: function(){ return S; }, items: function(){ return ITEMS; }, at: function(){ return PG ? PG.at() : -1; }, done: examDone, paint: paintAll});
+if (EXAM && EXAM.page) EXAM.page({S: function(){ return S; }, items: function(){ return ITEMS; }, answered: answered, at: function(){ return PG ? PG.at() : -1; }, done: examDone, paint: paintAll});
 if (K.Bi && U.second) K.Bi.mount(U, (window.KitLang || {})[U.second.code]);   /* the second-language toggle (kit/bilingual.js), when the unit has one; after the first set is drawn */
 })();

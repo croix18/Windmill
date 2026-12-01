@@ -43,6 +43,12 @@ function norm(a) {
 function graphOf(p) { return norm(p.graph || p.ans || {}); }
 const empty = a => { const g = norm(a); return g.c == null && g.closed == null && g.dir == null; };
 const complete = a => { const g = norm(a); return g.c != null && g.closed != null && g.dir != null; };
+/* what a started answer still lacks — the point, the dot, the arrow, in that order — and the words for it, which are the judge's
+   own; nothing for an empty answer or a whole one (30 Nov 2026; Croix, of a graph with its point and arrow and no dot, which the
+   page drew as if it were done and the site's test then could not read: "I didn't even know that I didn't answer it completely") */
+const NEED = { c: 'Tap the number line to place the point.', d: 'Choose an open or a closed dot.', a: 'Choose which way the arrow points.' };
+const lacks = a => { const g = norm(a); return g.c == null && g.closed == null && g.dir == null ? '' : g.c == null ? 'c' : g.closed == null ? 'd' : g.dir == null ? 'a' : ''; };
+const need = a => NEED[lacks(a)] || '';
 
 /* ---------------------------------------------------------------- the picture
    o: {mode: 'live' (the student's widget), 'key' (the answer drawn), 'blank' (paper: the line alone), pending: a point placed with
@@ -72,7 +78,7 @@ function svg(p, g, o) {
     if (m.ray) { const tip = m.ray.to, back = tip - m.ray.dir * 13;
       els.push('<line class="nray" x1="' + f1(m.ray.from) + '" y1="' + Y + '" x2="' + f1(back) + '" y2="' + Y + '"/>');
       els.push('<path class="nrh" d="M' + f1(tip) + ' ' + Y + 'L' + f1(back) + ' ' + (Y - 8) + 'L' + f1(back) + ' ' + (Y + 8) + 'z"/>'); }
-    if (m.dot) els.push(m.dot.closed == null ? '<circle class="npend" cx="' + f1(m.dot.x) + '" cy="' + Y + '" r="' + (R + 1) + '"/><circle class="npend2" cx="' + f1(m.dot.x) + '" cy="' + Y + '" r="2.6"/>'
+    if (m.dot) els.push(m.dot.closed == null ? '<circle class="npend" cx="' + f1(m.dot.x) + '" cy="' + Y + '" r="' + (R + 1) + '"/><text class="npq" x="' + f1(m.dot.x) + '" y="' + (Y + 4.6) + '">?</text>'
       : '<circle class="' + (m.dot.closed ? 'ncl' : 'nop') + '" cx="' + f1(m.dot.x) + '" cy="' + Y + '" r="' + R + '"/>');
   }
   /* the tap zones: one per tick, the line's full height (≥ 44 px on a phone), for the pointer and the checks */
@@ -104,9 +110,10 @@ function controls(id, g) {
 }
 function widget(id, p, a, o) {
   o = o || {}; const S = spec(p), g = norm(a), i = g.c == null ? -1 : idx(S, g.c);
-  return '<div class="nlw" data-nlw="' + id + '"><div class="nlpt" id="nlp' + id + '" role="slider" tabindex="0" data-nl="' + id + '" aria-label="' + esc(o.label || 'Boundary point on the number line') + '" aria-valuemin="' + kstr(S.lo) + '" aria-valuemax="' + kstr(S.hi) + '"' +
+  return '<div class="nlw" data-nlw="' + id + '"' + (o.quiet || !lacks(g) ? '' : ' data-need="' + lacks(g) + '"') + '><div class="nlpt" id="nlp' + id + '" role="slider" tabindex="0" data-nl="' + id + '" aria-label="' + esc(o.label || 'Boundary point on the number line') + '" aria-valuemin="' + kstr(S.lo) + '" aria-valuemax="' + kstr(S.hi) + '"' +
     (i >= 0 ? ' aria-valuenow="' + kstr(g.c) + '" aria-valuetext="' + esc(fmt(g.c)) + '"' : ' aria-valuetext="No point yet"') + (o.describedby ? ' aria-describedby="' + o.describedby + '"' : '') + '>' + svg(p, g, { mode: 'live', focus: o.focus }) + '</div>' +
-    '<div class="nctl">' + controls(id, g) + '</div><div class="nsay" id="nls' + id + '" aria-live="polite">' + esc(say(p, g)) + '</div></div>';
+    '<div class="nctl">' + controls(id, g) + '</div><div class="nneed" id="nln' + id + '" aria-hidden="true"' + (o.quiet || !need(g) ? ' hidden' : '') + '>' + (o.quiet ? '' : esc(need(g))) + '</div>' +
+    '<div class="nsay" id="nls' + id + '" aria-live="polite">' + esc(say(p, g)) + '</div></div>';   /* .nneed: what is still missing, in sight (30 Nov 2026); a reader hears it in .nsay */
 }
 /* the tick nearest a point of the line: x in the svg's own units */
 function tickAt(p, x) { const S = spec(p); return Math.max(0, Math.min(S.n, Math.round((x - X0) / ((X1 - X0) / S.n)))); }
@@ -129,9 +136,7 @@ function defaultLine(p, which, a, ctx) {
 function judge(p, a, ctx, lines) {
   const g = norm(a), k = graphOf(p);
   if (empty(g)) return { v: 'blank', what: [] };
-  if (g.c == null) return { v: 'unread', what: ['Tap the number line to place the point.'] };
-  if (g.closed == null) return { v: 'unread', what: ['Choose an open or a closed dot.'] };
-  if (g.dir == null) return { v: 'unread', what: ['Choose which way the arrow points.'] };
+  if (lacks(g)) return { v: 'unread', what: [need(g)] };
   const which = Math.abs(num(g.c) - num(k.c)) > 1e-9 ? 'boundary' : g.closed !== k.closed ? 'dot' : g.dir !== k.dir ? 'arrow' : null;
   if (!which) return { v: 'right', what: [] };
   let w = ''; try { w = lines ? lines(p, which, g, ctx || {}) || '' : ''; } catch (e) { w = ''; }
@@ -144,7 +149,7 @@ function rungs(p) {
     steps: [{ say: defaultLine(p, 'boundary'), ex: null }, { say: defaultLine(p, 'dot'), ex: null }, { say: defaultLine(p, 'arrow'), ex: null }] };
 }
 
-const api = { W, H, X0, X1, A0, A1, Y, R, spec, val, idx, px, fmt, kstr, norm, graphOf, empty, complete, model, say, svg, keyHtml, keyText, widget, controls, tickAt, blankHtml, INSTR, judge, rungs, defaultLine };
+const api = { W, H, X0, X1, A0, A1, Y, R, spec, val, idx, px, fmt, kstr, norm, graphOf, empty, complete, lacks, need, model, say, svg, keyHtml, keyText, widget, controls, tickAt, blankHtml, INSTR, judge, rungs, defaultLine };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else { const K = root.Kit = root.Kit || {}; K.NL = api; }
 })(this);

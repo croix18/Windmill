@@ -1038,6 +1038,13 @@ async function fresh(p, seed) { await p.goto(url + '#set-' + seed); await p.eval
       { const m = await p.evaluate(id => { const pt = document.getElementById('nlp' + id); return { pend: !!pt.querySelector('.npend'), ray: !!pt.querySelector('.nray'), focus: document.activeElement === pt, now: pt.getAttribute('aria-valuenow') }; }, id);
         if (!m.pend || m.ray) fail('J: after a tap: the point is ' + (m.pend ? '' : 'not ') + 'drawn, ' + (m.ray ? 'a ray already' : 'no ray') + ' (no arrow chosen yet)');
         if (!m.focus || m.now !== a.c) fail('J: after a tap the slider is ' + JSON.stringify(m)); }
+      /* a started graph says what it still lacks, in sight, rings that control, marks its point "?" and is not yet an answer
+         (30 Nov 2026; Croix: "I didn't even know that I didn't answer it completely") */
+      { const m = await p.evaluate(id => { const w = document.querySelector('[data-nlw="' + id + '"]'), n = w.querySelector('.nneed'), r = n.getBoundingClientRect(), it = null;
+          return { words: n.hidden ? '' : n.textContent, seen: !n.hidden && r.height > 0 && r.width > 0, ring: w.getAttribute('data-need'), q: !!w.querySelector('.npq'), fs: parseFloat(getComputedStyle(n).fontSize) }; }, id);
+        if (m.words !== 'Choose an open or a closed dot.' || !m.seen || m.ring !== 'd' || !m.q || m.fs < 14) fail('J: a point with no dot: what is missing is ' + JSON.stringify(m));
+        if (NLK.need(a) !== m.words || NLK.lacks(a) !== 'd' || NLK.complete(a)) fail('J: nline.js on a point alone: ' + JSON.stringify([NLK.need(a), NLK.lacks(a)]));
+        if (!/it\.type === 'nline' \? NL\.complete\(a\)/.test(fs.readFileSync(path.join(__dirname, '..', 'judge.js'), 'utf8'))) fail('J: judge.js counts a graph as answered before it is whole'); }
       /* a drag moves it */
       { const z0 = await zone(p, tapI), z1 = await zone(p, ki); await p.mouse.move(z0.x, z0.y); await p.mouse.down(); await p.mouse.move((z0.x + z1.x) / 2, z0.y, { steps: 3 }); await p.mouse.move(z1.x, z1.y, { steps: 3 }); await p.mouse.up();
         a = await ans(p); if (a.c !== key.c) fail('J: a drag to tick ' + ki + ' left the point at ' + a.c); }

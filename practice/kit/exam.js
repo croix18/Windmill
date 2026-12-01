@@ -33,7 +33,7 @@ var $ = function(id){ return document.getElementById(id); };
 var NAME = 'exam.' + CFG.course + '.u' + CFG.unit;          /* this unit's test on this device: {test, token, start, result, skew, ends, …} */
 var WORDS = {net: 'Can’t reach the site. Your answers are saved on this device.', retry: 'Try again', closed: 'This test isn’t open.',
   start: 'Start', test: 'Test', grading: 'Grading…', turnin: 'Turn in', copied: 'Copied', newtest: 'New test', back: 'Back', unread: 'Can’t read this yet',
-  code: 'Start code', finish: 'Finish', notright: 'Not right', ended: 'Test ended: left the test ', times: ' times.', time: ' time.', leftN: 'Left the test ', leftT: ' times · ', leftT1: ' time · ', min: ' min', sec: ' s'};
+  code: 'Start code', finish: 'Finish', of: ' of ', unans: ' not answered', notright: 'Not right', ended: 'Test ended: left the test ', times: ' times.', time: ' time.', leftN: 'Left the test ', leftT: ' times · ', leftT1: ' time · ', min: ' min', sec: ' s'};
 function sget(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }
 function sput(k, v){ try { sessionStorage.setItem(k, v); } catch(e){} }
 /* the device's copy: localStorage, and the test's id and token in sessionStorage as well, so a reload resumes when localStorage
@@ -383,13 +383,16 @@ function newTest(){
   });
 }
 
-/* Finish asks in the bar with the list's words: Finish, Back (ui.js's own question says how many are blank, and Keep working) */
+/* Finish asks in the bar with the list's words: Finish, Back — and, when any part is not answered, how many: "3 of 24 not answered"
+   (30 Nov 2026; Croix, who finished a mock test with a graph half made and nothing to say so: "I didn't even know that I didn't
+   answer it completely"). A part is answered as the bar's own count has it: a graph only when it is whole. */
 function asking(on){ document.body.classList.toggle('asking', on); }
 document.addEventListener('click', function(e){
   var t = e.target && e.target.closest ? e.target.closest('#bFinish') : null; if (!t || PHASE !== 'test') return;
   e.stopImmediatePropagation(); e.preventDefault();
   var c = $('confirm'); c.hidden = false; asking(true);
-  c.innerHTML = '<button type="button" class="go" id="cy">' + WORDS.finish + '</button><button type="button" id="cn">' + WORDS.back + '</button>';
+  var its = PAGE && PAGE.answered ? PAGE.items() : [], left = its.filter(function(it){ return !PAGE.answered(it); }).length;
+  c.innerHTML = (left ? '<span>' + left + WORDS.of + its.length + WORDS.unans + '</span>' : '') + '<button type="button" class="go" id="cy">' + WORDS.finish + '</button><button type="button" id="cn">' + WORDS.back + '</button>';
   var shut = function(){ c.hidden = true; c.innerHTML = ''; asking(false); };
   $('cy').onclick = function(){ shut(); finish(); };
   $('cn').onclick = function(){ shut(); var bf = $('bFinish'); if (bf) bf.focus(); };
