@@ -255,7 +255,11 @@ module.exports = async function partT(b, rawContext, url, U, dir, fail) {
       const bt = batch({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true });
       if (w === 360) { const t = await bt.page(); await fresh(t, T.seed); await t.focus(boxSel(id, n - 1)); await t.waitForTimeout(60);   /* the keypad joins the page at a box's focus; every key is in it, shown or not */
         const said = await t.evaluate(() => Array.from(document.querySelectorAll('.keys button')).map(b => [b.dataset.k, b.getAttribute('aria-label')]));
-        (U.keypad || []).forEach(k => { const got = (said.find(x => x[0] === k.label) || [])[1], want = k.set ? k.label : 'Insert ' + (k.say || k.label);
+        /* a unit's key that no answer of the unit uses is not on the page at all (ui.js's used(), from the page's KIT_KEYSET: a unit
+           with a lesson bank; 1 Dec 2026, A7 Unit 11's "/" once it had one): there is nothing to speak */
+        const kset = await t.evaluate(() => window.KIT_KEYSET || null), KNOWN = ['−', '×', '/', 'a/b', '^', '√', 'π', '.', '(', ')', '=', '<', '≤', '≥', '>'];
+        const onPage = k => !kset || (k.label === '× 10^' ? ['×', '^'] : k.label === 'xⁿ' ? ['^'] : [k.label]).every(x => KNOWN.indexOf(x) < 0 || kset.indexOf(x) >= 0);
+        (U.keypad || []).filter(onPage).forEach(k => { const got = (said.find(x => x[0] === k.label) || [])[1], want = k.set ? k.label : 'Insert ' + (k.say || k.label);
           if (got !== want) F('the keypad key "' + k.label + '" is spoken "' + got + '", not "' + want + '"' + (k.set ? ' (it sets the box)' : '')); }); }
       for (const seed of Object.keys(bySeed)) {
         const t = await bt.page(); await fresh(t, +seed); await settle(t);

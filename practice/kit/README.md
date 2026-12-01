@@ -2006,3 +2006,14 @@ page — the only unit with these graphs. Rebuilt from the unit's sources on kit
 pages are those pages line for line, but for the leftovers of the two earlier hand changes (code that prints nothing).
 `check/page.js` (the practice page and the teacher copy) and `check/exam_page.js` (the whole test through the stand-in, a
 half-made graph on the test page itself) pass on that build.
+
+## 1 Dec 2026 — a unit's key the page leaves out is not asked to speak (`check/boxes_page.js`); words a unit has not taught (`tools/cadence_bank.py`)
+Croix, 1 Dec: *"Id like to be able to run tests on the unit 11 lessons for a7 but they are not showing up in the cockpit."*
+A7 Unit 11 had no lesson bank, so its bundle listed no lessons. Two things stood between the bank and a build:
+- **Part T** asked every key of the unit's own keypad for its spoken label. A unit with a bank carries `KIT_KEYSET`, and
+  `ui.js` leaves out a key of the unit's own that no answer uses (Unit 11's "/": every answer is a whole number or a
+  decimal). The check now asks only the keys the page has, by `ui.js`'s own rule.
+- **`tools/cadence_bank.py`** reads `<unit>/not_yet.json`: words the unit has not taught (Unit 11 comes before Unit 10:
+  "slope", "intercept") — an item that says one is left out, a figure's spoken label that says one is cut back to the
+  words before it — and benchmarks to leave out whole where the words gut them (MA.8.AR.4.2: Cadence explains the number
+  of solutions by slope; what was left was "infinitely many" nearly every time). A unit without the file is built as before.

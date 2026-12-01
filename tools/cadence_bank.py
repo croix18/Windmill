@@ -41,6 +41,16 @@ piece of mathematics — an expression with an operation, or a number of three o
 lessons show (warm-ups, notes, examples, vocabulary, questions asked aloud) or its paper test prints (build/uN/*.py) is left
 out and counted.
 
+Words a unit has not taught yet (1 Dec 2026; A7 Unit 11 is taught before Unit 10, and "slope" and "y-intercept" are on none
+of its student pages): `<course>/practice/uN/not_yet.json` — {"words": ["slope", "intercept"], "why": "…"} — names them. An
+item that says one (stem, choices, rows, key or solution; any case, inside a longer word too) is left out and counted as
+`not yet taught`, and the walk draws further seeds. A figure's spoken label that says one is cut back to the words before it
+("two parallel lines of slope 3, y-intercepts 3 and 1" → "two parallel lines"): the picture is Cadence's, unchanged. A unit
+without the file is built exactly as before. The file may also name benchmarks to leave out whole — "codes":
+["MA.8.AR.4.2"], "codesWhy": "…" — for a benchmark the words gut: Cadence explains the number of solutions of a system by
+slope, and with those items gone what was left of AR.4.2 was "infinitely many solutions" nearly every time. Counted as
+`benchmark left out`.
+
 --check rebuilds in memory and exits 1 if a committed bank differs (a Cadence change, or this tool's)."""
 import argparse, datetime as dt, difflib, hashlib, importlib.util, json, os, re, subprocess, sys
 
@@ -865,6 +875,37 @@ def map_unit(S, course, unit, MNU):
 
 
 # ------------------------------------------------------------------------------------------------ the bank
+def not_yet_rule(unit_dir):
+    """the unit's not_yet.json → (regex, words, why), or None: words its lessons have not taught, so no bank item may say them"""
+    p = os.path.join(unit_dir, "not_yet.json")
+    if not os.path.exists(p):
+        return None
+    d = json.load(open(p, encoding="utf-8"))
+    ws = [w.strip() for w in d.get("words", []) if isinstance(w, str) and w.strip()]
+    if not ws:
+        sys.exit(f"cadence_bank: {p} names no words")
+    codes = [x for x in d.get("codes", []) if isinstance(x, str)]
+    return re.compile("|".join(re.escape(w) for w in ws), re.I), ws, str(d.get("why", "")).strip(), codes, str(d.get("codesWhy", "")).strip()
+
+
+def says_not_yet(it, rx):
+    """does anything a student reads in the item say a word the unit has not taught (the figure's spoken label aside)?"""
+    return bool(rx.search("\n".join([it["q"], it["a"], it.get("sol") or "", json.dumps(it.get("instS") or "", ensure_ascii=False)]
+                                    + list(it.get("opts") or []) + list(it.get("rows") or []) + list(it.get("cols") or []))))
+
+
+def label_without(ft, rx):
+    """a figure's spoken label cut back to the words before the first one the unit has not taught"""
+    m = rx.search(ft or "")
+    if not m:
+        return ft
+    head, prev = ft[:m.start()], None
+    while head != prev:
+        prev = head
+        head = re.sub(r"(\s*[,;:(]|\s+(of|with|one with|and|whose|at|the|a|an|y-|x-|y|x))\s*$", "", head, flags=re.I).rstrip()
+    return head or "Figure"
+
+
 def hid(course, lid, it):
     return hashlib.sha1(f"{course}|{lid}|{it['c']}|{int(it['hr'])}|{it['s']}|{it['k']}".encode()).hexdigest()[:10]
 
@@ -872,7 +913,7 @@ def hid(course, lid, it):
 SAFE = re.compile(r"<script|\son\w+\s*=|javascript:|<iframe|<object|<embed|https?://", re.I)
 
 
-def build_lesson(course, lid, raw, n_target, taken, shown, stats):
+def build_lesson(course, lid, raw, n_target, taken, shown, stats, not_yet=None):
     """N distinct items for one Cadence lesson: 3/4 regular then 1/4 rigor (regular fill a short rigor bank, rigor fills a short
     regular one). `taken` — Cadence keys already in another lesson of the unit — keeps two lessons that share a benchmark
     from sharing items."""
@@ -906,6 +947,13 @@ def build_lesson(course, lid, raw, n_target, taken, shown, stats):
                 if why == "explanation" and re.search(r"number line|circle at|shaded", it["a"], re.I):
                     stats.setdefault("graphExplained", []).append(it["a"][:160])   # a number-line graph described in words: reported
                 continue
+            if not_yet:
+                if it["c"] in not_yet[3]:
+                    stats["excluded"]["benchmark left out"] = stats["excluded"].get("benchmark left out", 0) + 1; continue
+                if says_not_yet(it, not_yet[0]):
+                    stats["excluded"]["not yet taught"] = stats["excluded"].get("not yet taught", 0) + 1; continue
+                if it["fig"] and not_yet[0].search(it["ft"] or ""):
+                    it["ft"] = label_without(it["ft"], not_yet[0]); it["ftCut"] = True
             hit = r43_hit(it, shown)
             if hit:
                 stats["excluded"]["ruling 43"] = stats["excluded"].get("ruling 43", 0) + 1
@@ -1053,11 +1101,12 @@ def main():
                     json.dump(raw, open(rc, "w"), ensure_ascii=False)
             build_dir = os.path.join(repo, c["dir"], "build", f"u{u}")
             shown, r43files, r43probs = shown_pieces(build_dir)
+            ny = not_yet_rule(os.path.join(repo, c["dir"], "practice", f"u{u}"))
             taken, lessons_out, stats_all = set(), {}, {}
             chosen_all = {}
             for lid in ids:
                 st = {"excluded": {}, "shared": 0, "r43": []}
-                chosen_all[lid] = build_lesson(course, lid, raw[lid], a.n, taken, shown, st)
+                chosen_all[lid] = build_lesson(course, lid, raw[lid], a.n, taken, shown, st, ny)
                 stats_all[lid] = st
             # TeX segments for every part key, label and option, and every Cadence key, in one pass
             strs = set()
@@ -1124,6 +1173,13 @@ def main():
                 for k, v in st["excluded"].items():
                     ex_tot[k] = ex_tot.get(k, 0) + v
             readme = readme_text(c, u, cad_head, meta.get("build"), mp, lessons_out, ex_tot, r43files, r43probs, a.n)
+            if ny:
+                cut = sum(1 for ch in chosen_all.values() for it, _ in ch if it.get("ftCut") and it["fig"])
+                readme += ("\nNot yet taught (`not_yet.json`): " + ", ".join(f'"{w}"' for w in ny[1]) + (" — " + ny[2] if ny[2] else "")
+                           + ". `not yet taught` above counts the items that say one, left out. "
+                           + f"{cut} kept item{'' if cut == 1 else 's'} had one only in the figure's spoken label, which is cut back to the words before it."
+                           + ((" `benchmark left out`: " + ", ".join(ny[3]) + (" — " + ny[4] if ny[4] else "") + ".") if ny[3] else "") + "\n")
+                report["units"][f"{course}:u{u}"]["notYet"] = {"words": ny[1], "labelsCut": cut, "codes": ny[3]}
             texts["BANK.sha256"] = sha
             texts["README.md"] = readme
             report["units"][f"{course}:u{u}"].update(map={k: {x: v.get(x) for x in ("status", "cadence", "reason", "disagree", "note", "items")} for k, v in M["lessons"].items()},
