@@ -1,8 +1,8 @@
 {
  "v": 1,
- "generatedAt": "2026-12-04T21:59:56-05:00",
+ "generatedAt": "2026-12-05T14:02:48-05:00",
  "sources": {
-  "a7": "902dea2a",
+  "a7": "2b549e81",
   "m7": "a6eec2b",
   "deckhand": "ff6f9d8"
  },
@@ -8272,11 +8272,18 @@
    ],
    "events": [],
    "acc": {
-    "kind": "extra",
-    "code": "extra",
-    "title": "Catch-up day — make-up tests and missing work; nothing new and nothing graded",
+    "kind": "pm3",
+    "code": "PM2-R3",
+    "title": "Semester review 3: proportional → linear preview; mixed FAST-shaped round",
     "unit": null,
-    "benchmarks": [],
+    "benchmarks": [
+     "MA.8.AR.3.1",
+     "MA.8.AR.3.2",
+     "MA.8.AR.3.3",
+     "MA.8.AR.3.4",
+     "MA.8.AR.3.5",
+     "MA.8.AR.1.1"
+    ],
     "ixl": []
    },
    "on": {
@@ -8331,7 +8338,7 @@
     "kind": "extra",
     "code": "extra",
     "title": "Catch-up day — make-up tests and missing work; nothing new and nothing graded",
-    "unit": null,
+    "unit": 7,
     "benchmarks": [],
     "ixl": []
    },
@@ -8850,19 +8857,20 @@
    ],
    "events": [],
    "acc": {
-    "kind": "pm3",
-    "code": "PM2-R3",
-    "title": "Semester review 3: proportional → linear preview; mixed FAST-shaped round",
-    "unit": null,
+    "kind": "lesson",
+    "code": "7.01",
+    "title": "Graphing proportional relationships",
+    "unit": 7,
     "benchmarks": [
-     "MA.8.AR.3.1",
-     "MA.8.AR.3.2",
-     "MA.8.AR.3.3",
-     "MA.8.AR.3.4",
-     "MA.8.AR.3.5",
-     "MA.8.AR.1.1"
+     "MA.7.AR.4.3"
     ],
-    "ixl": []
+    "ixl": [
+     {
+      "name": "Graph a proportional relationship: word problems",
+      "code": "FJW",
+      "due": "2027-01-14"
+     }
+    ]
    },
    "on": {
     "kind": "lesson",
@@ -8925,16 +8933,26 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.01",
-    "title": "Graphing proportional relationships",
+    "code": "7.02+03",
+    "title": "Constant of proportionality (table, graph, description)",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.3"
+     "MA.7.AR.4.2"
     ],
     "ixl": [
      {
-      "name": "Graph a proportional relationship: word problems",
-      "code": "FJW",
+      "name": "Interpret graphs of proportional relationships",
+      "code": "RMH",
+      "due": "2027-01-14"
+     },
+     {
+      "name": "Find the constant of proportionality from a table",
+      "code": "LKZ",
+      "due": "2027-01-14"
+     },
+     {
+      "name": "Find the constant of proportionality from a graph",
+      "code": "ZUT",
       "due": "2027-01-14"
      }
     ]
@@ -8989,26 +9007,22 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.02+03",
-    "title": "Constant of proportionality (table, graph, description)",
+    "code": "7.04",
+    "title": "Is it proportional?",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.2"
+     "MA.7.AR.4.1",
+     "MA.8.AR.3.1"
     ],
     "ixl": [
      {
-      "name": "Interpret graphs of proportional relationships",
-      "code": "RMH",
+      "name": "Identify proportional relationships by graphing",
+      "code": "AAN",
       "due": "2027-01-14"
      },
      {
-      "name": "Find the constant of proportionality from a table",
-      "code": "LKZ",
-      "due": "2027-01-14"
-     },
-     {
-      "name": "Find the constant of proportionality from a graph",
-      "code": "ZUT",
+      "name": "Identify proportional relationships in tables and graphs",
+      "code": "VZK",
       "due": "2027-01-14"
      }
     ]
@@ -9074,22 +9088,26 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.04",
-    "title": "Is it proportional?",
+    "code": "7.05+06",
+    "title": "Equations of proportional relationships; translating representations",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.1",
-     "MA.8.AR.3.1"
+     "MA.7.AR.4.4"
     ],
     "ixl": [
      {
-      "name": "Identify proportional relationships by graphing",
-      "code": "AAN",
+      "name": "Write equations for proportional relationships from tables",
+      "code": "6GU",
       "due": "2027-01-14"
      },
      {
-      "name": "Identify proportional relationships in tables and graphs",
-      "code": "VZK",
+      "name": "Write equations for proportional relationships from graphs",
+      "code": "JKH",
+      "due": "2027-01-14"
+     },
+     {
+      "name": "Write and solve equations for proportional relationships",
+      "code": "VKK",
       "due": "2027-01-14"
      }
     ]
@@ -9155,26 +9173,16 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.05+06",
-    "title": "Equations of proportional relationships; translating representations",
+    "code": "7.07",
+    "title": "Comparing proportional relationships",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.4"
+     "MA.7.AR.4.5"
     ],
     "ixl": [
      {
-      "name": "Write equations for proportional relationships from tables",
-      "code": "6GU",
-      "due": "2027-01-14"
-     },
-     {
-      "name": "Write equations for proportional relationships from graphs",
-      "code": "JKH",
-      "due": "2027-01-14"
-     },
-     {
-      "name": "Write and solve equations for proportional relationships",
-      "code": "VKK",
+      "name": "Compare proportional relationships represented in different ways",
+      "code": "5A9",
       "due": "2027-01-14"
      }
     ]
@@ -9234,20 +9242,12 @@
    ],
    "events": [],
    "acc": {
-    "kind": "lesson",
-    "code": "7.07",
-    "title": "Comparing proportional relationships",
+    "kind": "spiral",
+    "code": "spiral",
+    "title": "Spiral day — mixed retrieval from the unit just finished and the two before it",
     "unit": 7,
-    "benchmarks": [
-     "MA.7.AR.4.5"
-    ],
-    "ixl": [
-     {
-      "name": "Compare proportional relationships represented in different ways",
-      "code": "5A9",
-      "due": "2027-01-14"
-     }
-    ]
+    "benchmarks": [],
+    "ixl": []
    },
    "on": {
     "kind": "lesson",
@@ -15795,13 +15795,6 @@
      "kind": "extra",
      "code": "extra",
      "title": "FAST PM2 — short periods; spiral review",
-     "unit": null,
-     "meets": true
-    },
-    "2026-12-17": {
-     "kind": "extra",
-     "code": "extra",
-     "title": "Catch-up day — make-up tests and missing work; nothing new and nothing graded",
      "unit": null,
      "meets": true
     },
