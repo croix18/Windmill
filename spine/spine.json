@@ -1,10 +1,10 @@
 {
  "v": 1,
- "generatedAt": "2026-11-18T23:21:26-05:00",
+ "generatedAt": "2026-12-04T21:59:56-05:00",
  "sources": {
-  "a7": "4891285",
-  "m7": "b0f7d13",
-  "deckhand": "ce8625d"
+  "a7": "902dea2a",
+  "m7": "a6eec2b",
+  "deckhand": "ff6f9d8"
  },
  "year": {
   "first": "2026-09-23",
@@ -6972,17 +6972,17 @@
      {
       "name": "Identify complementary, supplementary, vertical, adjacent, and congruent angles",
       "code": "HGV",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      },
      {
       "name": "Find measures of complementary, supplementary, vertical, and adjacent angles",
       "code": "R2B",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      },
      {
       "name": "Write and solve equations using angle relationships",
       "code": "DBV",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      }
     ]
    },
@@ -7044,17 +7044,17 @@
      {
       "name": "Find missing angles in triangles",
       "code": "JFJ",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      },
      {
       "name": "Exterior Angle Theorem",
       "code": "FMP",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      },
      {
       "name": "Triangle Angle-Sum Theorem",
       "code": "6Q6",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      }
     ]
    },
@@ -7365,17 +7365,17 @@
      {
       "name": "Solve equations involving like terms",
       "code": "Q2B",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      },
      {
       "name": "Solve equations using the distributive property",
       "code": "QWE",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      },
      {
       "name": "Solve two-step equations: word problems",
       "code": "8CZ",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      }
     ]
    },
@@ -7439,7 +7439,7 @@
      {
       "name": "Solve equations with variables on both sides",
       "code": "ZYL",
-      "due": "2026-12-11"
+      "due": "2026-12-14"
      }
     ]
    },
@@ -7492,25 +7492,12 @@
     "CSA (AR.2.2 plan)"
    ],
    "acc": {
-    "kind": "lesson",
-    "code": "11.03",
-    "title": "One, none, infinitely many solutions",
+    "kind": "extra",
+    "code": "extra",
+    "title": "A day off the plan (the log does not say which day, or why)",
     "unit": 11,
-    "benchmarks": [
-     "MA.8.AR.2.1"
-    ],
-    "ixl": [
-     {
-      "name": "Find the number of solutions",
-      "code": "XDE",
-      "due": "2026-12-11"
-     },
-     {
-      "name": "Create equations with no solutions or infinitely many solutions",
-      "code": "7TY",
-      "due": "2026-12-11"
-     }
-    ]
+    "benchmarks": [],
+    "ixl": []
    },
    "on": {
     "kind": "exam",
@@ -7644,27 +7631,22 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "11.04",
-    "title": "Multi-step equations",
+    "code": "11.03",
+    "title": "One, none, infinitely many solutions",
     "unit": 11,
     "benchmarks": [
      "MA.8.AR.2.1"
     ],
     "ixl": [
      {
-      "name": "Solve multi-step equations",
-      "code": "55K",
-      "due": "2026-12-11"
+      "name": "Find the number of solutions",
+      "code": "XDE",
+      "due": "2026-12-14"
      },
      {
-      "name": "Solve multi-step equations: complete the solution",
-      "code": "PGH",
-      "due": "2026-12-11"
-     },
-     {
-      "name": "Solve equations: mixed review",
-      "code": "HZZ",
-      "due": "2026-12-11"
+      "name": "Create equations with no solutions or infinitely many solutions",
+      "code": "7TY",
+      "due": "2026-12-14"
      }
     ]
    },
@@ -7724,28 +7706,27 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "11.05+06",
-    "title": "Systems: which points are solutions; how many solutions",
+    "code": "11.04",
+    "title": "Multi-step equations",
     "unit": 11,
     "benchmarks": [
-     "MA.8.AR.4.1",
-     "MA.8.AR.4.2"
+     "MA.8.AR.2.1"
     ],
     "ixl": [
      {
-      "name": "Is (x, y) a solution to the system of equations?",
-      "code": "N46",
-      "due": "2026-12-11"
+      "name": "Solve multi-step equations",
+      "code": "55K",
+      "due": "2026-12-14"
      },
      {
-      "name": "Find the number of solutions to a system of equations by graphing",
-      "code": "AGZ",
-      "due": "2026-12-11"
+      "name": "Solve multi-step equations: complete the solution",
+      "code": "PGH",
+      "due": "2026-12-14"
      },
      {
-      "name": "Solve a system of equations in slope-intercept form",
-      "code": "9Z8",
-      "due": "2026-12-11"
+      "name": "Solve equations: mixed review",
+      "code": "HZZ",
+      "due": "2026-12-14"
      }
     ]
    },
@@ -7869,22 +7850,28 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "11.07",
-    "title": "Solving systems by graphing",
+    "code": "11.05+06",
+    "title": "Systems: which points are solutions; how many solutions",
     "unit": 11,
     "benchmarks": [
-     "MA.8.AR.4.3"
+     "MA.8.AR.4.1",
+     "MA.8.AR.4.2"
     ],
     "ixl": [
      {
-      "name": "Solve a system of equations by graphing",
-      "code": "C8X",
-      "due": "2026-12-11"
+      "name": "Is (x, y) a solution to the system of equations?",
+      "code": "N46",
+      "due": "2026-12-14"
      },
      {
-      "name": "Write a system of equations given a graph",
-      "code": "TS7",
-      "due": "2026-12-11"
+      "name": "Find the number of solutions to a system of equations by graphing",
+      "code": "AGZ",
+      "due": "2026-12-14"
+     },
+     {
+      "name": "Solve a system of equations in slope-intercept form",
+      "code": "9Z8",
+      "due": "2026-12-14"
      }
     ]
    },
@@ -7944,17 +7931,22 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "11.08",
-    "title": "Systems in context (approximate solutions)",
+    "code": "11.07",
+    "title": "Solving systems by graphing",
     "unit": 11,
     "benchmarks": [
      "MA.8.AR.4.3"
     ],
     "ixl": [
      {
-      "name": "Solve a system of equations by graphing: word problems",
-      "code": "W9J",
-      "due": "2026-12-11"
+      "name": "Solve a system of equations by graphing",
+      "code": "C8X",
+      "due": "2026-12-14"
+     },
+     {
+      "name": "Write a system of equations given a graph",
+      "code": "TS7",
+      "due": "2026-12-14"
      }
     ]
    },
@@ -8038,12 +8030,20 @@
    ],
    "events": [],
    "acc": {
-    "kind": "exam",
-    "code": "11.X",
-    "title": "Unit 11 exam",
+    "kind": "lesson",
+    "code": "11.08",
+    "title": "Systems in context (approximate solutions)",
     "unit": 11,
-    "benchmarks": [],
-    "ixl": []
+    "benchmarks": [
+     "MA.8.AR.4.3"
+    ],
+    "ixl": [
+     {
+      "name": "Solve a system of equations by graphing: word problems",
+      "code": "W9J",
+      "due": "2026-12-14"
+     }
+    ]
    },
    "on": {
     "kind": "extra",
@@ -8055,6 +8055,60 @@
    }
   },
   "2026-12-14": {
+   "week": "Black Week",
+   "wednesday": false,
+   "quarter": 2,
+   "periods": [
+    {
+     "period": 6,
+     "start": "9:20",
+     "end": "10:13"
+    },
+    {
+     "period": 5,
+     "start": "10:16",
+     "end": "11:09"
+    },
+    {
+     "period": 3,
+     "start": "11:46",
+     "end": "12:39"
+    },
+    {
+     "period": 4,
+     "start": "1:15",
+     "end": "2:08"
+    },
+    {
+     "period": 2,
+     "start": "2:11",
+     "end": "3:04"
+    },
+    {
+     "period": 1,
+     "start": "3:07",
+     "end": "4:00"
+    }
+   ],
+   "events": [],
+   "acc": {
+    "kind": "exam",
+    "code": "11.X",
+    "title": "Unit 11 exam",
+    "unit": 11,
+    "benchmarks": [],
+    "ixl": []
+   },
+   "on": {
+    "kind": "extra",
+    "code": null,
+    "title": "Unit 13 review day — the practice page and whiteboard rounds",
+    "unit": 13,
+    "benchmarks": [],
+    "ixl": []
+   }
+  },
+  "2026-12-15": {
    "week": "Black Week",
    "wednesday": false,
    "quarter": 2,
@@ -8108,70 +8162,6 @@
     "ixl": []
    },
    "on": {
-    "kind": "extra",
-    "code": null,
-    "title": "Unit 13 review day — the practice page and whiteboard rounds",
-    "unit": 13,
-    "benchmarks": [],
-    "ixl": []
-   }
-  },
-  "2026-12-15": {
-   "week": "Black Week",
-   "wednesday": false,
-   "quarter": 2,
-   "periods": [
-    {
-     "period": 6,
-     "start": "9:20",
-     "end": "10:13"
-    },
-    {
-     "period": 5,
-     "start": "10:16",
-     "end": "11:09"
-    },
-    {
-     "period": 3,
-     "start": "11:46",
-     "end": "12:39"
-    },
-    {
-     "period": 4,
-     "start": "1:15",
-     "end": "2:08"
-    },
-    {
-     "period": 2,
-     "start": "2:11",
-     "end": "3:04"
-    },
-    {
-     "period": 1,
-     "start": "3:07",
-     "end": "4:00"
-    }
-   ],
-   "events": [],
-   "acc": {
-    "kind": "pm3",
-    "code": "PM2-R2",
-    "title": "Semester review 2: equations, inequalities, Pythagorean, angles (whiteboards)",
-    "unit": null,
-    "benchmarks": [
-     "MA.8.AR.2.1",
-     "MA.8.AR.2.2",
-     "MA.8.AR.2.3",
-     "MA.8.GR.1.1",
-     "MA.8.GR.1.2",
-     "MA.8.GR.1.3",
-     "MA.8.GR.1.4",
-     "MA.8.GR.1.5",
-     "MA.8.GR.1.6"
-    ],
-    "ixl": []
-   },
-   "on": {
     "kind": "exam",
     "code": "13.X1",
     "title": "Unit 13 assessment, day 1",
@@ -8219,16 +8209,19 @@
    "events": [],
    "acc": {
     "kind": "pm3",
-    "code": "PM2-R3",
-    "title": "Semester review 3: proportional → linear preview; mixed FAST-shaped round",
+    "code": "PM2-R2",
+    "title": "Semester review 2: equations, inequalities, Pythagorean, angles (whiteboards)",
     "unit": null,
     "benchmarks": [
-     "MA.8.AR.3.1",
-     "MA.8.AR.3.2",
-     "MA.8.AR.3.3",
-     "MA.8.AR.3.4",
-     "MA.8.AR.3.5",
-     "MA.8.AR.1.1"
+     "MA.8.AR.2.1",
+     "MA.8.AR.2.2",
+     "MA.8.AR.2.3",
+     "MA.8.GR.1.1",
+     "MA.8.GR.1.2",
+     "MA.8.GR.1.3",
+     "MA.8.GR.1.4",
+     "MA.8.GR.1.5",
+     "MA.8.GR.1.6"
     ],
     "ixl": []
    },
@@ -8282,7 +8275,7 @@
     "kind": "extra",
     "code": "extra",
     "title": "Catch-up day — make-up tests and missing work; nothing new and nothing graded",
-    "unit": 7,
+    "unit": null,
     "benchmarks": [],
     "ixl": []
    },
@@ -8338,7 +8331,7 @@
     "kind": "extra",
     "code": "extra",
     "title": "Catch-up day — make-up tests and missing work; nothing new and nothing graded",
-    "unit": 7,
+    "unit": null,
     "benchmarks": [],
     "ixl": []
    },
@@ -8857,20 +8850,19 @@
    ],
    "events": [],
    "acc": {
-    "kind": "lesson",
-    "code": "7.01",
-    "title": "Graphing proportional relationships",
-    "unit": 7,
+    "kind": "pm3",
+    "code": "PM2-R3",
+    "title": "Semester review 3: proportional → linear preview; mixed FAST-shaped round",
+    "unit": null,
     "benchmarks": [
-     "MA.7.AR.4.3"
+     "MA.8.AR.3.1",
+     "MA.8.AR.3.2",
+     "MA.8.AR.3.3",
+     "MA.8.AR.3.4",
+     "MA.8.AR.3.5",
+     "MA.8.AR.1.1"
     ],
-    "ixl": [
-     {
-      "name": "Graph a proportional relationship: word problems",
-      "code": "FJW",
-      "due": "2027-01-14"
-     }
-    ]
+    "ixl": []
    },
    "on": {
     "kind": "lesson",
@@ -8933,26 +8925,16 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.02+03",
-    "title": "Constant of proportionality (table, graph, description)",
+    "code": "7.01",
+    "title": "Graphing proportional relationships",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.2"
+     "MA.7.AR.4.3"
     ],
     "ixl": [
      {
-      "name": "Interpret graphs of proportional relationships",
-      "code": "RMH",
-      "due": "2027-01-14"
-     },
-     {
-      "name": "Find the constant of proportionality from a table",
-      "code": "LKZ",
-      "due": "2027-01-14"
-     },
-     {
-      "name": "Find the constant of proportionality from a graph",
-      "code": "ZUT",
+      "name": "Graph a proportional relationship: word problems",
+      "code": "FJW",
       "due": "2027-01-14"
      }
     ]
@@ -9007,22 +8989,26 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.04",
-    "title": "Is it proportional?",
+    "code": "7.02+03",
+    "title": "Constant of proportionality (table, graph, description)",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.1",
-     "MA.8.AR.3.1"
+     "MA.7.AR.4.2"
     ],
     "ixl": [
      {
-      "name": "Identify proportional relationships by graphing",
-      "code": "AAN",
+      "name": "Interpret graphs of proportional relationships",
+      "code": "RMH",
       "due": "2027-01-14"
      },
      {
-      "name": "Identify proportional relationships in tables and graphs",
-      "code": "VZK",
+      "name": "Find the constant of proportionality from a table",
+      "code": "LKZ",
+      "due": "2027-01-14"
+     },
+     {
+      "name": "Find the constant of proportionality from a graph",
+      "code": "ZUT",
       "due": "2027-01-14"
      }
     ]
@@ -9088,26 +9074,22 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.05+06",
-    "title": "Equations of proportional relationships; translating representations",
+    "code": "7.04",
+    "title": "Is it proportional?",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.4"
+     "MA.7.AR.4.1",
+     "MA.8.AR.3.1"
     ],
     "ixl": [
      {
-      "name": "Write equations for proportional relationships from tables",
-      "code": "6GU",
+      "name": "Identify proportional relationships by graphing",
+      "code": "AAN",
       "due": "2027-01-14"
      },
      {
-      "name": "Write equations for proportional relationships from graphs",
-      "code": "JKH",
-      "due": "2027-01-14"
-     },
-     {
-      "name": "Write and solve equations for proportional relationships",
-      "code": "VKK",
+      "name": "Identify proportional relationships in tables and graphs",
+      "code": "VZK",
       "due": "2027-01-14"
      }
     ]
@@ -9173,16 +9155,26 @@
    "events": [],
    "acc": {
     "kind": "lesson",
-    "code": "7.07",
-    "title": "Comparing proportional relationships",
+    "code": "7.05+06",
+    "title": "Equations of proportional relationships; translating representations",
     "unit": 7,
     "benchmarks": [
-     "MA.7.AR.4.5"
+     "MA.7.AR.4.4"
     ],
     "ixl": [
      {
-      "name": "Compare proportional relationships represented in different ways",
-      "code": "5A9",
+      "name": "Write equations for proportional relationships from tables",
+      "code": "6GU",
+      "due": "2027-01-14"
+     },
+     {
+      "name": "Write equations for proportional relationships from graphs",
+      "code": "JKH",
+      "due": "2027-01-14"
+     },
+     {
+      "name": "Write and solve equations for proportional relationships",
+      "code": "VKK",
       "due": "2027-01-14"
      }
     ]
@@ -9242,12 +9234,20 @@
    ],
    "events": [],
    "acc": {
-    "kind": "spiral",
-    "code": "spiral",
-    "title": "Spiral day — mixed retrieval from the unit just finished and the two before it",
+    "kind": "lesson",
+    "code": "7.07",
+    "title": "Comparing proportional relationships",
     "unit": 7,
-    "benchmarks": [],
-    "ixl": []
+    "benchmarks": [
+     "MA.7.AR.4.5"
+    ],
+    "ixl": [
+     {
+      "name": "Compare proportional relationships represented in different ways",
+      "code": "5A9",
+      "due": "2027-01-14"
+     }
+    ]
    },
    "on": {
     "kind": "lesson",
@@ -15775,6 +15775,14 @@
      "title": "Study guide (period 1); relationship-building day (period 3)",
      "unit": null,
      "meets": true
+    },
+    "2026-12-02": {
+     "kind": "extra",
+     "code": "extra",
+     "title": "A day off the plan (the log does not say which day, or why)",
+     "unit": null,
+     "meets": true,
+     "unrecorded": true
     },
     "2026-12-03": {
      "kind": "extra",
