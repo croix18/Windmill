@@ -16,8 +16,12 @@ away time after break. I had a whole week of buffer before break. Use that time 
   begins and names the catch-up line of the as-run log to take out — Fri 18 Dec's is next. With none left it stops,
   and which review day goes is his decision. "The plan follows the class" (below) has the step. **This supersedes the
   "show him what could give first" of the entry below.**
-- **M7** has the same week (ruling 47; its Unit 13 test is inside it). He said this of A7's plan and `mkscope.py` is
-  unchanged: if an M7 day is lost before the break, show him the choice before anything in January moves.
+- **M7 too** (2:55 pm, asked whether the same rule should hold there: *"Yeah for m7."*; M7 `b029e8a`, no date moved).
+  It mattered more there: with one more lost day Unit 13 no longer fits before the break, and `tools/mkscope.py`
+  answered by starting the whole unit on Wed 6 Jan (its test 14–15 Jan, every later unit moved) without stopping. It
+  now refuses any of Unit 13 laid after the break, before ruling 48 is asked, and names the line of M7's as-run log
+  to take out: the buffer day of Fri 11 Dec, then the catch-up days Thu 17 and Fri 18 Dec; Unit 13's review day stays
+  the day after its last lesson. Ruling 61 is in M7's rulebook (§13b(xxx)) as well.
 - **Owed at the kit's next change:** row 61 of `kit/RULINGS LEDGER.md` (it lists rulings 1–60 as of 22 Nov; a row is
   a kit change, and both courses would have to vendor it).
 
@@ -2109,9 +2113,10 @@ quarter's end or content runs past 30 April. (Ruling 35 in M7's rulebook, §13b(
      ../Windmill --m7 ../windy-hill-m7 --a7 ../croix18-windy-hill-a7`, commit `public/schedule/`, push — Cloudflare
      deploys mrshaffer.org/schedule/ in about a minute. And the M7 Schedule doc (Claude Docs, QjF2aXsraxWbkMhjKdwJd4).
   If step 2 refuses with "ruling 48", a unit now sits across a long break: show Croix what could give before anything else.
-  If A7's step 2 refuses with "ruling 61" (5 Dec 2026), a day lost before the winter break has carried a semester review
-  day into January: take the catch-up line it names out of A7's as-run log and run it again — the buffer week gives
-  first, nothing after the break moves. Only when it says no catch-up day is left is it Croix's decision (which review day goes).
+  If step 2 refuses with "ruling 61" (5 Dec 2026, both courses), a day lost before the winter break has carried
+  something into January (A7: a semester review day; M7: Unit 13): take the buffer or catch-up line it names out of
+  that course's as-run log and run it again — the buffer days give first, nothing after the break moves. Only when it
+  says none is left is it Croix's decision (A7: which review day goes; M7: what gives in Unit 13).
 - **On the panel the console does it without a session** (`consolekit`, `flow.js`): it records what
   each period actually did — a lesson once its boards are reached during that period, a day marked
   "review / catch-up" or "testing / no class" on Today, a lesson marked taught by hand — in the
