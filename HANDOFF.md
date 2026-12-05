@@ -4,6 +4,37 @@ Project memory. Read `README.md` for what is here; this file is why, what is dec
 assumed, and what is next. Owner: Croix Shaffer, 7th-grade math, Windy Hill Middle School, Lake
 County FL. Built in Claude sessions; a new session starts from this file, not from memory.
 
+## 4 December, night — A7 began 11.03 on Fri 4 Dec: its Unit 11 test is Mon 14 Dec, carried everywhere (session_01W9n2X2BSmZxhWECQkTD61u)
+
+Croix, 9:38 pm: *"We did one, infinitely many, and no solutions today in a7. Can you adjust the calendar and website and
+anything else needed accordingly"*. The plan had 11.03 on Wed 2 Dec. "The plan follows the class" (below), in its order:
+
+- **A7** (`902dea2a`, `8702fb6e`): one line in the as-run log. Wed 2 Dec is a day the log does not name; 11.03 Fri 4 ·
+  11.04 Mon 7 · PM2 spiral Tue 8 · 11.05+06 Wed 9 (43 minutes) · 11.07 Thu 10 · 11.08 Fri 11 · **test Mon 14 Dec** (was
+  Fri 11), IXL due that day; semester review Tue 15 and Wed 16 Dec and **Wed 6 Jan** (17–18 Dec stay catch-up days);
+  **Unit 7 Thu 7 – Wed 13 Jan with no spiral day, its test still Thu 14 Jan**; nothing later moves. The test is inside
+  ruling 47's week: asked, Croix chose "Test Mon Dec 14" over 11.07 and 11.08 in one day. Master sheet regenerated;
+  Unit 11's START HERE rewritten against the installed package (no rebuild). A7's NOTES has what its next build owes.
+- **The spine** (`a2018ff`): only A7's days and its `blocked` list differ; M7's half, the bell (Deckhand 7.68.0), the
+  holidays, the benchmarks and the skills are the same. Its `sources.a7` is `902dea2a`, the commit that holds the log
+  line; A7's `8702fb6e` after it moves no day, so `tools/check.sh` beside today's A7 says "spine.json changed" for the
+  two stamps alone (`sources`, `generatedAt`) — that was not committed, or A7's copy would be behind again. Vendored into **A7 only**: M7's plan did not move, and M7's
+  build kit is an older one (`dd12317`, 48 files) that vendoring would have replaced with today's (56 files) — that is
+  for M7's next build, not for a calendar change.
+- **The phone page** republished at its address (its `log` was empty). Built from the old spine, `make_page.py` gave
+  byte for byte the page that was published, so only the plan changed.
+- **The site** (`c51ff6b`, live 10:46 pm; the public pages compared with the build): A7's calendar, schedule.json and
+  calendar.ics; the unit dates on Units, Unit 11 and Unit 7; the "Coming up" pin; and on the teacher side
+  `units/a7/unit-11`'s START HERE and two plan documents. M7's three calendar files changed in the plan's date only.
+- **Tally** (`e3720eb`): the starting list's A7 Unit 11 date — both starting lists are the plan's test days, unit for
+  unit. **Croix's own Tally keeps his list: he was told to change A7 Unit 11 to 14 Dec in Settings → Course → Test
+  dates** (the weekly reports' test reminder reads that list).
+- **Asked of Croix, not answered yet:** (1) semester review 3 on Thu 17 Dec in place of a catch-up day, which leaves
+  Unit 7 on the days it was built for (7.01 the 43-minute first day back, a spiral day before the test) — in A7's
+  log, `2026-12-17,PM2-R3,` in place of that day's `review` line (tried), then this chain again; (2) whether Unit 11's
+  grade and IXL count in Q2 or, like M7's Unit 13, in Q3; (3) which day before 4 Dec was the one off the plan.
+- Not touched: the M7 Schedule doc (M7's alone), M7's repository, Unit 7's and Unit 10's packages.
+
 ## 30 November, 8:22 pm — a number-line graph says what it still lacks; Finish counts the unanswered (session_01W9n2WzPCA5r5G1ehJbBeHz)
 
 The night before M7's Unit 10 test. Croix took a mock test on the site; 4(b) was "Can't read" — a point and an arrow, no dot,
