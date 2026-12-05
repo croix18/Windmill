@@ -4,6 +4,23 @@ Project memory. Read `README.md` for what is here; this file is why, what is dec
 assumed, and what is next. Owner: Croix Shaffer, 7th-grade math, Windy Hill Middle School, Lake
 County FL. Built in Claude sessions; a new session starts from this file, not from memory.
 
+## 5 December, 2:40 pm — ruling 61: a day lost before the winter break comes out of the buffer week, never out of January (session_01W9n2X2BSmZxhWECQkTD61u)
+
+Croix, told that another lost day before 17 Dec would carry A7's review 3 to Wed 6 Jan again: *"Wait sorry. Don't take
+away time after break. I had a whole week of buffer before break. Use that time first."*
+
+- **No date moved**, so the spine, the site, the phone page and Tally are what the entry below left: the day lost on
+  4 Dec had already come out of the buffer week (Thu 17 Dec's catch-up day), and January is the plan before 4 Dec.
+- **Ruling 61** is in A7's rulebook (`a7/reference/HOUSE STYLE.md` §13b(xxix)) and held by A7's
+  `tools/scope_calendar.py` (A7 `d56978d5`): it refuses a plan in which a semester review day is laid after the break
+  begins and names the catch-up line of the as-run log to take out — Fri 18 Dec's is next. With none left it stops,
+  and which review day goes is his decision. "The plan follows the class" (below) has the step. **This supersedes the
+  "show him what could give first" of the entry below.**
+- **M7** has the same week (ruling 47; its Unit 13 test is inside it). He said this of A7's plan and `mkscope.py` is
+  unchanged: if an M7 day is lost before the break, show him the choice before anything in January moves.
+- **Owed at the kit's next change:** row 61 of `kit/RULINGS LEDGER.md` (it lists rulings 1–60 as of 22 Nov; a row is
+  a kit change, and both courses would have to vendor it).
+
 ## 5 December — A7's semester review 3 is Thu 17 Dec; Unit 7 is back on the days it was built for (session_01W9n2X2BSmZxhWECQkTD61u)
 
 Croix, 2:00 pm: *"Yes do that"* — the first of the three things asked in the entry below. In A7's as-run log the
@@ -2092,6 +2109,9 @@ quarter's end or content runs past 30 April. (Ruling 35 in M7's rulebook, §13b(
      ../Windmill --m7 ../windy-hill-m7 --a7 ../croix18-windy-hill-a7`, commit `public/schedule/`, push — Cloudflare
      deploys mrshaffer.org/schedule/ in about a minute. And the M7 Schedule doc (Claude Docs, QjF2aXsraxWbkMhjKdwJd4).
   If step 2 refuses with "ruling 48", a unit now sits across a long break: show Croix what could give before anything else.
+  If A7's step 2 refuses with "ruling 61" (5 Dec 2026), a day lost before the winter break has carried a semester review
+  day into January: take the catch-up line it names out of A7's as-run log and run it again — the buffer week gives
+  first, nothing after the break moves. Only when it says no catch-up day is left is it Croix's decision (which review day goes).
 - **On the panel the console does it without a session** (`consolekit`, `flow.js`): it records what
   each period actually did — a lesson once its boards are reached during that period, a day marked
   "review / catch-up" or "testing / no class" on Today, a lesson marked taught by hand — in the
