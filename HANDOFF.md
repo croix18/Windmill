@@ -4,6 +4,30 @@ Project memory. Read `README.md` for what is here; this file is why, what is dec
 assumed, and what is next. Owner: Croix Shaffer, 7th-grade math, Windy Hill Middle School, Lake
 County FL. Built in Claude sessions; a new session starts from this file, not from memory.
 
+## 5 December — A7's semester review 3 is Thu 17 Dec; Unit 7 is back on the days it was built for (session_01W9n2X2BSmZxhWECQkTD61u)
+
+Croix, 2:00 pm: *"Yes do that"* — the first of the three things asked in the entry below. In A7's as-run log the
+catch-up line of Thu 17 Dec is taken out (Fri 18 Dec stays), so the plan lays review 3 there by itself; no `PM2-R3`
+line was written for a day that has not happened.
+
+- **A7** (`2b549e81`, `f5cddd7a`): Thu 17 Dec semester review 3; 7.01 Wed 6 Jan · 7.02+03 Thu 7 · 7.04 Fri 8 ·
+  7.05+06 Mon 11 · 7.07 Tue 12 · spiral Wed 13 · the test still Thu 14 Jan. From 1 Jan on every day is the one in
+  the spine before 4 Dec, and Unit 7's START HERE names exactly these days (checked). Master sheet regenerated.
+- **The spine** (`cd9adb0`): eight A7 days and its `blocked` list; vendored into A7 only, as on 4 Dec.
+- **The site** (`8739d05`, live 2:20 pm; the public pages compared with the build): Thu 17 Dec and Unit 7's days on
+  A7's calendar; Unit 7's page is byte for byte the one before 4 Dec. **The phone page** republished (`log` empty).
+- **Tally:** nothing to change — no test day moved.
+- **If another day is lost before 17 Dec** (tried in a scratch run with a made-up lost Wed 9 Dec): the Unit 11 test
+  goes to Tue 15 Dec, review 3 to Wed 6 Jan, and Unit 7 moves again. Croix wants Unit 7 as built, so show him what
+  could give first: Fri 18 Dec's catch-up day, or a review day.
+- **Still asked of Croix:** which quarter Unit 11's grade and IXL count in; which day before 4 Dec was off the plan.
+- **Found, not touched:** for A7 the phone page says "3 of 5 flex days left" where A7's scope and sequence says 4 of 6
+  are left. It said the same before 4 Dec, so the page and the course's tool count flex days differently.
+- **The publishing tool now stores the phone page inside a document shell** (doctype, viewport, a `[hidden]` rule)
+  where it used to store `page.html`'s fragment as written: 4 Dec's and today's versions are 546 bytes longer than
+  `plan/out/windy-hill-plan.html`. Rendered both ways at 400 px, light and dark, the text is the same; with the
+  shell the Log a day form stays closed until its button is pressed, as the page means it to.
+
 ## 4 December, night — A7 began 11.03 on Fri 4 Dec: its Unit 11 test is Mon 14 Dec, carried everywhere (session_01W9n2X2BSmZxhWECQkTD61u)
 
 Croix, 9:38 pm: *"We did one, infinitely many, and no solutions today in a7. Can you adjust the calendar and website and
